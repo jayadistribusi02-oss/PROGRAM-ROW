@@ -23,7 +23,7 @@ Lalu buka `http://localhost:8000`. Untuk GitHub Pages, buka Settings > Pages, la
    - GDB dari ArcGIS (File Geodatabase). Unggah foldernya sebagai ZIP atau pilih foldernya. Koordinat geografis, UTM, dan Web Mercator diubah ke WGS84.
    - GDB dari Garmin MapSource atau BaseCamp (waypoint).
    - Belum didukung: GDB terkompresi (CDF), ObjectID 64-bit, dan proyeksi lain. Untuk aset, temuan, dan realisasi, garis dan bidang diwakili satu titik tengah.
-4. Untuk menampilkan jaringan, pakai tombol Perbarui garis penyulang dengan KML, KMZ, atau GDB berisi garis. Tab Peta menampilkannya di atas peta biasa (OpenStreetMap) atau satelit (Esri World Imagery), jadi perlu internet.
+4. Untuk menampilkan jaringan, pakai tombol Perbarui garis penyulang dengan KML, KMZ, atau GDB berisi garis. Tab Peta menampilkannya di atas peta biasa (OpenStreetMap) atau satelit (Esri World Imagery), jadi perlu internet. Di tab Peta bisa dipilih data yang tampil (aset, temuan, realisasi), per bulan atau kumulatif, dan peta bisa dibuka layar penuh.
 5. Sesuaikan batas jarak dan target hari di tab Aturan. Nilai awalnya asumsi, bukan ketentuan resmi.
 
 Data yang dimasukkan tersimpan di browser yang dipakai, tidak dikirim ke repositori ini, dan tidak terbagi ke perangkat lain. Google Sheet hanya bisa dibaca jika dibagikan lewat link, sehingga siapa pun yang memegang link bisa melihat isinya.

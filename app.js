@@ -211,7 +211,18 @@ function siapkanGaris() { // bentuk yang sudah diurai dipakai lagi selama barisn
   const P = [...new Set(D.garis.map(r => r.peny || ''))].sort(), M = new Map();
   garis = D.garis.map(r => { const g = garisLama.get(r) || alas.siapkan(r, P.indexOf(r.peny || '')); M.set(r, g); return g; }); garisLama = M;
 }
-const petaData = () => { const p = $('pPeny').value, ok = x => !p || samaPeny(x, p); return { A: D.aset.filter(a => num(a) && ok(a.peny)), O: V.filter(o => ok(o.peny)), G: garis.filter(g => ok(g.peny)) }; };
+const pilih = { aset: true, temuan: true, realisasi: true }; // lapisan yang dicentang di peta
+const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], namaBulan = b => `${BLN[b.slice(5) - 1]} ${b.slice(0, 4)}`;
+const masaPeta = tgl => { const b = $('pBulan').value; if (!b) return true; const x = String(tgl || '').slice(0, 7); return !!x && ($('pCara').value === 'kum' ? x <= b : x === b); }; // temuan memakai tanggal temuan, realisasi memakai tanggal realisasi
+const hitungLapis = t => petaData(true).O.reduce((a, o) => a + (t === 'temuan' ? [o.t].filter(Boolean) : o.R).filter(x => masaPeta(x.tgl)).length, 0);
+function jumlahLapis(j) { for (const k in j) document.querySelector(`[data-lapis=${k}]`).parentNode.querySelector('b').textContent = R.nf(j[k]); }
+function isiBulan() { // pilihan bulan mengikuti tanggal yang ada di data
+  const B = [...new Set([...D.temuan, ...D.realisasi].map(r => String(r.tgl || '').slice(0, 7)).filter(x => /^\d{4}-\d\d$/.test(x)))].sort().reverse(), k = B.join();
+  if (isiBulan.k !== k) { isiBulan.k = k; opsi($('pBulan'), B.map(b => [b, namaBulan(b)]), 'Semua bulan'); }
+  $('pCara').disabled = !$('pBulan').value;
+}
+const petaData = semua => { const a = petaData0(); return semua || pilih.aset ? a : { ...a, A: [], G: [] }; };
+const petaData0 = () => { const p = $('pPeny').value, ok = x => !p || samaPeny(x, p); return { A: D.aset.filter(a => num(a) && ok(a.peny)), O: V.filter(o => ok(o.peny)), G: garis.filter(g => ok(g.peny)) }; };
 const proj = x => ALAS.ke(x.lat, x.lng);
 function muatPeta() {
   const { A, O, G } = petaData(); let a = 1 / 0, b = -1 / 0, c = 1 / 0, d = -1 / 0;
@@ -226,25 +237,34 @@ function gambarPeta() {
   const nama = new Map(); for (const p of [...V.map(o => o.peny), ...D.aset.map(a => a.peny), ...D.garis.map(g => g.peny)]) if (p) { const k = R.nk(p).replace(/^(FEEDER|PENYULANG) /, ''); if (!nama.has(k)) nama.set(k, p); }
   if (gambarPeta.k !== [...nama.keys()].join('|')) { gambarPeta.k = [...nama.keys()].join('|'); opsi($('pPeny'), [...nama.values()].sort().map(p => [p, p]), 'Semua'); if (tungguPeny) { $('pPeny').value = tungguPeny; tungguPeny = ''; } }
   const s = $('peta'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
-  if (!cam) muatPeta();
+  isiBulan(); if (!cam) muatPeta();
   const mulaiG = performance.now(); $('alas').style.transform = s.style.transform = ''; gambarPeta.cam = { ...cam };
-  const p0 = $('pPeny').value; alas.gambar(cam, alasKini, garis, g => !p0 || samaPeny(g.peny, p0));
+  const p0 = $('pPeny').value; alas.gambar(cam, alasKini, pilih.aset ? garis : [], g => !p0 || samaPeny(g.peny, p0));
   document.querySelectorAll('[data-alas]').forEach(b => b.setAttribute('aria-pressed', b.dataset.alas === alasKini)); $('kredit').textContent = ALAS.kredit(alasKini);
   const X = x => { const p = proj(x); return [+(W / 2 + (p[0] - cam.x) * cam.k).toFixed(1), +(H / 2 + (p[1] - cam.y) * cam.k).toFixed(1)]; }, inn = p => p[0] > -40 && p[1] > -40 && p[0] < W + 40 && p[1] < H + 40;
   const { A, O } = petaData(), vis = A.map(a => [a, X(a)]).filter(x => inn(x[1])), tulis = vis.length < 60 && cam.k > .55; let g = '', n = 0;
   for (const [a, p] of vis.slice(0, 4000)) g += `<rect x="${p[0] - 4}" y="${p[1] - 4}" width="8" height="8" fill="#10211c" stroke="#fff"><title>${h(a.id)}</title></rect>` + (tulis ? `<text x="${p[0]}" y="${p[1] - 9}" text-anchor="middle">${h(a.id)}</text>` : '');
+  const garisAset = alasKini === 'satelit' ? '#fff' : 'var(--ink)'; let gr = '', jT = 0, jR = 0, kosongK = 0;
   for (const o of O) {
-    const m = num(o.t) ? o.t : o.R.find(num); if (!m) continue;
-    const p = X(m); if (!inn(p) || n++ > 3000) continue;
-    if (num(o.t) && num(o.aset)) { const q = X(o.aset); g += `<path d="M${q}L${p}" stroke="${alasKini === 'satelit' ? '#fff' : 'var(--ink)'}"/>`; }
-    if (num(o.t)) for (const r of o.R) if (num(r) && R.dist(o.t, r) > cfg.tolPohon) { const q = X(r); g += `<path d="M${p}L${q}" stroke="var(--tidak)" stroke-width="2" stroke-dasharray="5 4"/><path d="M${q[0] - 5} ${q[1] - 5}l10 10m0-10l-10 10" stroke="var(--tidak)" stroke-width="3"/>`; }
-    g += `<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="var(--${o.st})" stroke="#fff" stroke-width="2" data-key="${h(o.key)}"><title>${h(o.no)}: ${R.ST[o.st]}</title></circle>`;
+    const t = pilih.temuan && o.t && masaPeta(o.t.tgl) ? o.t : null, p = num(t) ? X(t) : null;
+    if (t) { jT++; if (!p) kosongK++; }
+    if (p && inn(p) && n++ < 3000) {
+      if (pilih.aset && num(o.aset)) g += `<path d="M${X(o.aset)}L${p}" stroke="${garisAset}"/>`;
+      g += `<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="var(--${o.st})" stroke="#fff" stroke-width="2" data-key="${h(o.key)}"><title>${h(o.no)}: ${R.ST[o.st]}</title></circle>`;
+    }
+    if (pilih.realisasi) for (const r of o.R) if (masaPeta(r.tgl)) {
+      jR++; if (!num(r)) { kosongK++; continue; }
+      const q = X(r), jauh = num(o.t) && R.dist(o.t, r) > cfg.tolPohon; if (!inn(q) || n++ > 3000) continue;
+      if (p && jauh) g += `<path d="M${p}L${q}" stroke="var(--tidak)" stroke-width="2" stroke-dasharray="5 4"/>`;
+      gr += `<path d="M${q[0]} ${q[1] - 6}l6 6l-6 6l-6 -6z" fill="#2f6fd6" stroke="${jauh ? 'var(--tidak)' : '#fff'}" stroke-width="${jauh ? 2.5 : 1.5}" data-key="${h(o.key)}"><title>${h(r.no || o.no)}: realisasi, ${R.ST[o.st]}</title></path>`;
+    }
   }
+  g += gr; jumlahLapis({ aset: petaData(true).G.length + petaData(true).A.length, temuan: hitungLapis('temuan'), realisasi: hitungLapis('realisasi') });
   s.innerHTML = g;
   const [la, ln] = ALAS.dari(cam.x, cam.y), z = Math.max(3, Math.min(21, Math.log2(cam.k * 2 * 20037508.34 / 256))).toFixed(0);
-  $('petaKet').innerHTML = `${garis.length ? 'Warna garis membedakan penyulang. Garis putus-putus adalah kabel, garis abu-abu tidak beroperasi. Ketuk garis atau titik untuk rincian.' : 'Belum ada garis penyulang. Unggah KML, KMZ, atau GDB berisi garis di tab Data.'}${alasKini === 'satelit' && !LOKAL ? ` Citra di sini beresolusi 10 meter, cukup untuk melihat tutupan hutan dan permukiman. <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=${la.toFixed(6)},${ln.toFixed(6)}&amp;zoom=${z}&amp;basemap=satellite" target="_blank" rel="noopener">Buka lokasi ini di satelit Google</a> untuk melihat pohon lebih dekat.` : ''}`;
+  $('petaKet').innerHTML = `${$('pBulan').value ? `<b>${$('pCara').value === 'kum' ? 'Kumulatif sampai ' : 'Bulan '}${namaBulan($('pBulan').value)}.</b> ` : ''}${[pilih.temuan && `${R.nf(jT)} temuan`, pilih.realisasi && `${R.nf(jR)} realisasi`].filter(Boolean).join(' dan ')}${pilih.temuan || pilih.realisasi ? ' sesuai pilihan. ' : ''}${kosongK ? `${R.nf(kosongK)} di antaranya tanpa koordinat, jadi tidak tampil. ` : ''}${garis.length ? 'Warna garis membedakan penyulang. Garis putus-putus adalah kabel, garis abu-abu tidak beroperasi. Ketuk garis atau titik untuk rincian.' : 'Belum ada garis penyulang. Unggah KML, KMZ, atau GDB berisi garis di tab Data.'}${alasKini === 'satelit' && !LOKAL ? ` Citra di sini beresolusi 10 meter, cukup untuk melihat tutupan hutan dan permukiman. <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=${la.toFixed(6)},${ln.toFixed(6)}&amp;zoom=${z}&amp;basemap=satellite" target="_blank" rel="noopener">Buka lokasi ini di satelit Google</a> untuk melihat pohon lebih dekat.` : ''}`;
   requestAnimationFrame(() => requestAnimationFrame(() => { gambarPeta.ms = performance.now() - mulaiG - 17; })); // termasuk waktu gambar di layar
-  $('legenda').innerHTML = A.length || O.length ? `<span><i class="dot" style="background:#10211c;border-radius:0"></i>Aset</span>` + STK.map(k => `<span><i class="dot s-${k}"></i>${R.ST[k]}</span>`).join('') + (vis.length > 4000 || n > 3000 ? '<span>Sebagian titik disembunyikan, perbesar atau pilih penyulang</span>' : '') : '';
+  $('legenda').innerHTML = A.length || O.length ? `<span><i class="dot" style="background:#10211c;border-radius:0"></i>Aset</span>` + (pilih.temuan ? STK.map(k => `<span><i class="dot s-${k}"></i>${R.ST[k]}</span>`).join('') : '') + (pilih.realisasi ? '<span><i class="dot" style="background:#2f6fd6;border-radius:0;transform:rotate(45deg) scale(.8)"></i>Realisasi, tepi merah bila jauh dari temuan</span>' : '') + (vis.length > 4000 || n > 3000 ? '<span>Sebagian titik disembunyikan, perbesar atau pilih penyulang</span>' : '') : '';
 }
 function rincianGaris({ r }) {
   const [la, ln] = ALAS.urai(r.g[0], 1e6)[0];
@@ -275,7 +295,19 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointerup', e => { const a = jari.get(e.pointerId); if (!a) return; jari.delete(e.pointerId); const g = geser; if (jari.size || !g || g.m > 5) return; if (g.k) rincian(g.k); else { const r = alas.kena(cam, ...a, petaData().G); if (r) rincianGaris(r); } });
 addEventListener('pointercancel', e => { jari.delete(e.pointerId); });
-let lebar = 0; const ro = new ResizeObserver(() => { const w = $('peta').clientWidth; if (w && w !== lebar) { lebar = w; if (cam?.pas) cam = null; gambarPeta(); } }); ro.observe($('peta'));
+document.querySelectorAll('[data-lapis]').forEach(c => { c.onchange = () => { pilih[c.dataset.lapis] = c.checked; gambarPeta(); }; });
+$('pBulan').onchange = $('pCara').onchange = () => gambarPeta();
+/* layar penuh: peta selalu memenuhi jendela, dan memakai layar penuh browser bila diizinkan */
+function setPenuh(v) {
+  if (document.body.classList.contains('penuh') === v) return;
+  document.body.classList.toggle('penuh', v); $('penuh').setAttribute('aria-pressed', v); $('penuh').textContent = v ? (innerWidth < 641 ? 'Keluar' : 'Keluar layar penuh') : 'Layar penuh';
+  if (v) { try { Promise.resolve(document.documentElement.requestFullscreen?.()).catch(() => {}); } catch (e) {} } else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$('penuh').onclick = () => setPenuh(!document.body.classList.contains('penuh'));
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setPenuh(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').open) setPenuh(false); });
+addEventListener('hashchange', () => { if (location.hash !== '#peta') setPenuh(false); });
+let lebar = ''; const ro = new ResizeObserver(() => { const w = $('peta').clientWidth && `${$('peta').clientWidth}x${$('peta').clientHeight}`; if (w && w !== lebar) { lebar = w; if (cam?.pas) cam = null; gambarPeta(); } }); ro.observe($('peta'));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => nanti());
 const mo = new MutationObserver(() => nanti()); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 

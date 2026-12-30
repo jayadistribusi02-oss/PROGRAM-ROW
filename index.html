@@ -40,7 +40,10 @@
       <div class="saring">
         <label>Penyulang<select id="pPeny"></select></label>
         <div class="alas" role="group" aria-label="Jenis peta"><button data-alas="biasa">Peta biasa</button><button data-alas="satelit">Satelit</button></div>
-        <div class="zoom"><button id="zIn" aria-label="Perbesar">+</button><button id="zOut" aria-label="Perkecil">−</button><button id="zAll">Tampilkan semua</button></div>
+        <div class="zoom"><button id="zIn" aria-label="Perbesar">+</button><button id="zOut" aria-label="Perkecil">−</button><button id="zAll">Tampilkan semua</button><button id="penuh" aria-pressed="false">Layar penuh</button></div>
+        <div class="lapisan" role="group" aria-label="Data yang tampil di peta"><span class="kecil">Tampilkan</span><label class="cek"><input type="checkbox" data-lapis="aset" checked>Aset <b></b></label><label class="cek"><input type="checkbox" data-lapis="temuan" checked>Temuan <b></b></label><label class="cek"><input type="checkbox" data-lapis="realisasi" checked>Realisasi <b></b></label></div>
+        <label>Bulan<select id="pBulan"></select></label>
+        <label>Cara tampil<select id="pCara"><option value="bulan">Bulan itu saja</option><option value="kum">Kumulatif sampai bulan itu</option></select></label>
       </div>
       <div class="petak"><canvas id="alas" aria-hidden="true"></canvas><svg id="peta" role="img" aria-label="Peta garis penyulang, aset, temuan, dan realisasi"></svg><small id="kredit"></small></div>
       <p class="dim" id="petaKet"></p>
