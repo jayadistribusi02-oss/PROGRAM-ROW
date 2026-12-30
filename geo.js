@@ -52,7 +52,7 @@
   }
 
   /* ---------- KML ---------- */
-  const tebak = s => /realisasi|sudah.?(tebang|pangkas)|hasil.?(tebang|pangkas)/i.test(s) ? 'realisasi' : /temuan|pohon|inspeksi|\brow\b/i.test(s) ? 'temuan' : /aset|asset|tag+ing|tiang|gardu|sutm|sutr|\bjtm\b|\bjtr\b|jaringan|penyulang|feeder/i.test(s) ? 'aset' : '';
+  const tebak = s => /realisasi|sudah.?(tebang|pangkas)|hasil.?(tebang|pangkas)/i.test(s) ? 'realisasi' : /temuan|pohon|inspeksi|\brow\b/i.test(s) ? 'temuan' : /gardu|trafo|transformator|distribution.?sub/i.test(s) ? 'gardu' : '';
   function kml(txt, file) {
     const doc = new DOMParser().parseFromString(txt.replace(/^\uFEFF/, ''), 'text/xml');
     if (!doc.documentElement || doc.getElementsByTagName('parsererror').length) throw galat('isi KML rusak atau tidak lengkap');
@@ -259,7 +259,7 @@
     const lapis = [], salah = [];
     if (files.some(f => /\.gdbtable$/i.test(f.nama))) { try { lapis.push(...await kumpul(files, 'GDB', 1)); } catch (e) { salah.push(`Folder GDB: ${e.ramah ? e.message : 'isinya tidak bisa dibaca'}`); } }
     else for (const f of files) { try { lapis.push(...await satu(f)); } catch (e) { salah.push(`${f.nama}: ${e.ramah ? e.message : 'file tidak bisa dibaca'}`); } }
-    for (const L of lapis) { const K = new Set(); for (const b of L.baris) for (const k in b) K.add(k); L.kolom = [...K]; L.catatan ||= []; L.garis = L.baris.filter(b => b[GARIS]).length; if (L.garis && L.garis >= L.baris.length / 2 && ['', 'aset'].includes(L.tebakan)) L.tebakan = 'garis'; if (L.lain) L.catatan.push(`${L.garis ? `${L.garis} berupa garis. ` : ''}Jika dimasukkan sebagai aset, temuan, atau realisasi, garis dan bidang diwakili satu titik tengah.`); }
+    for (const L of lapis) { const K = new Set(); for (const b of L.baris) for (const k in b) K.add(k); L.kolom = [...K]; L.catatan ||= []; L.garis = L.baris.filter(b => b[GARIS]).length; if (L.garis && L.garis >= L.baris.length / 2 && L.tebakan === '') L.tebakan = 'garis'; if (L.lain) L.catatan.push(`${L.garis ? `${L.garis} berupa garis. ` : ''}Jika dimasukkan sebagai gardu, temuan, atau realisasi, garis dan bidang diwakili satu titik tengah.`); }
     return { lapis, salah };
   }
   G.GEO = { baca, GARIS, LAT, LNG, proyeksi };

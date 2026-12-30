@@ -54,7 +54,7 @@ td b{font-weight:600}.kecil{font-size:14px;color:var(--dim);display:block}
 #peta{touch-action:none;cursor:grab}
 #kredit{position:absolute;right:0;bottom:0;background:#0b1a17c0;color:#fff;font-size:11px;padding:3px 8px;border-radius:8px 0 0 0;pointer-events:none;max-width:62%}
 .petak+.dim{margin-top:12px}
-.alas{display:flex}.alas button{flex:1;background:none;color:var(--act);white-space:nowrap}.alas button:first-child{border-radius:8px 0 0 8px;border-right:0}.alas button:last-child{border-radius:0 8px 8px 0}.alas button[aria-pressed=true]{background:var(--act);color:var(--actT)}
+#taruh[aria-pressed=true]{background:#ffd23f;color:#10211c;border-color:#10211c}.alas{display:flex}.alas button{flex:1;background:none;color:var(--act);white-space:nowrap}.alas button:first-child{border-radius:8px 0 0 8px;border-right:0}.alas button:last-child{border-radius:0 8px 8px 0}.alas button[aria-pressed=true]{background:var(--act);color:var(--actT)}
 #peta text{font:600 12px Inter,sans-serif;fill:var(--ink);stroke:var(--bg);stroke-width:3.5px;paint-order:stroke}#peta [data-key]{cursor:pointer}
 .leg{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font-size:14px}.leg span{display:inline-flex;align-items:center}
 .tgl{white-space:nowrap}main a,dialog a{color:light-dark(#1f5f9e,#8fc1f5)}main a.btn{color:var(--actT);text-decoration:none}main a.btn.sec{background:none;color:var(--act)}.gs{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}.gs .aksi{margin:10px 0}.gs p.err{margin:6px 0 0}.zoom{display:flex;flex-wrap:wrap;gap:8px}.zoom button{background:none;color:var(--act)}
@@ -84,7 +84,7 @@ dialog::backdrop{background:#04140fa8}
 @media(max-width:640px){nav a{padding:11px 10px}
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0 3px 7.5em;position:relative}.stack td::before{content:attr(data-l);position:absolute;left:0;width:7em;color:var(--dim);font-size:14px}
 .prow{grid-template-columns:minmax(0,1fr) auto}.prow .bar{grid-column:1/-1;grid-row:2}.tiga>button{padding:10px}.tiga small{display:none}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:12px}
-.db{padding:14px}.db table.band3 td,.db table.band3 th{padding:7px 4px;font-size:13px}.db table.band3 th:first-child,.db table.band3 td:first-child{font-size:13px;width:24%}.band3 td a{font-size:12px;letter-spacing:-.03em}.saring:has(.zoom){grid-template-columns:1fr}.petak{height:64vh}}
+.db{padding:14px}.db table.band3 td,.db table.band3 th{padding:7px 4px;font-size:13px}.db table.band3 th:first-child,.db table.band3 td:first-child{font-size:13px;width:24%}.band3 td a{font-size:12px;letter-spacing:-.03em}.petak{height:64vh}}
 
 /* judul dan menu tetap terlihat saat digulir */
 header.band{position:sticky;top:0;z-index:5}
@@ -94,4 +94,4 @@ body.penuh{overflow:hidden}body.penuh #v-peta{position:fixed;inset:0;z-index:7;b
 .lapisan .cek input{width:20px;height:20px;min-height:0;margin:0;flex:none}
 .saring:has(.zoom)>.alas{flex:0 1 230px}
 @media(max-width:640px){.saring:has(.zoom)>.alas{flex:1 1 100%}header.band .top{flex-wrap:nowrap;gap:8px}header.band h1{font-size:18px;white-space:nowrap}header.band .top button{font-size:13px;padding:8px 10px;white-space:nowrap}.lapisan{gap:0 14px;flex:1 1 100%}.lapisan>.kecil{display:none}
-body.penuh #v-peta .saring{gap:6px}body.penuh .saring:has(.zoom)>label{flex:1 1 0;order:1;font-size:12px}body.penuh .saring select{font-size:14px;padding:6px}body.penuh .saring>.alas{order:2}body.penuh .saring>.zoom{order:3;flex:1 1 100%;flex-wrap:nowrap}body.penuh .zoom button{white-space:nowrap;padding-inline:12px}body.penuh .saring>.lapisan{order:4;min-height:32px}body.penuh .lapisan .cek{min-height:32px}}
+body.penuh #v-peta .saring{gap:6px}body.penuh .saring:has(.zoom)>label{flex:1 1 0;order:1;font-size:12px}body.penuh .saring select{font-size:14px;padding:6px}body.penuh .saring>.alas{order:2}body.penuh .saring>.zoom{order:3;flex:1 1 100%;flex-wrap:nowrap}body.penuh .zoom button{white-space:nowrap;padding-inline:12px}body.penuh .saring>#taruh{order:5;flex:1 1 100%;min-height:36px;padding:4px}body.penuh .saring>.lapisan{order:4;min-height:32px}body.penuh .lapisan .cek{min-height:32px}}

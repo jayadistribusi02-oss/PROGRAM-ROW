@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Validasi ROW pohon</title>
-<meta name="claude:search" content="Aplikasi untuk memvalidasi pekerjaan ROW tebang dan pangkas pohon di jaringan listrik. Data aset, temuan pohon, dan realisasi diunggah dari Excel, GDB, KMZ, atau KML, diambil dari Google Sheet, atau diisi lewat formulir, lalu dicocokkan otomatis menurut ID aset, koordinat, tanggal, tindakan, jumlah, jarak aman, dan foto. Menampilkan hasil per penyulang, peta garis penyulang dan titik di atas peta jalan atau citra satelit, keputusan verifikator, dan laporan Excel. Tampilan hijau tua dan putih.">
+<meta name="claude:search" content="Aplikasi untuk memvalidasi pekerjaan ROW tebang dan pangkas pohon di jaringan listrik. Garis penyulang, gardu, temuan pohon, dan realisasi diunggah dari Excel, GDB, KMZ, atau KML, diambil dari Google Sheet, atau diisi lewat formulir, lalu dicocokkan otomatis menurut garis penyulang terdekat, gardu, koordinat, tanggal, tindakan, jumlah, jarak aman, dan foto. Menampilkan hasil per penyulang, peta garis penyulang dan titik di atas peta jalan atau citra satelit, keputusan verifikator, dan laporan Excel. Tampilan hijau tua dan putih.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -40,27 +40,29 @@
       <div class="saring">
         <label>Penyulang<select id="pPeny"></select></label>
         <div class="alas" role="group" aria-label="Jenis peta"><button data-alas="biasa">Peta biasa</button><button data-alas="satelit">Satelit</button></div>
+        <button class="sec" id="taruh" aria-pressed="false">Tambah gardu di peta</button>
         <div class="zoom"><button id="zIn" aria-label="Perbesar">+</button><button id="zOut" aria-label="Perkecil">−</button><button id="zAll">Tampilkan semua</button><button id="penuh" aria-pressed="false">Layar penuh</button></div>
         <div class="lapisan" role="group" aria-label="Data yang tampil di peta"><span class="kecil">Tampilkan</span><label class="cek"><input type="checkbox" data-lapis="aset" checked>Aset <b></b></label><label class="cek"><input type="checkbox" data-lapis="temuan" checked>Temuan <b></b></label><label class="cek"><input type="checkbox" data-lapis="realisasi" checked>Realisasi <b></b></label></div>
         <label>Bulan<select id="pBulan"></select></label>
         <label>Cara tampil<select id="pCara"><option value="bulan">Bulan itu saja</option><option value="kum">Kumulatif sampai bulan itu</option></select></label>
       </div>
-      <div class="petak"><canvas id="alas" aria-hidden="true"></canvas><svg id="peta" role="img" aria-label="Peta garis penyulang, aset, temuan, dan realisasi"></svg><small id="kredit"></small></div>
+      <div class="petak"><canvas id="alas" aria-hidden="true"></canvas><svg id="peta" role="img" aria-label="Peta garis penyulang, gardu, temuan, dan realisasi"></svg><small id="kredit"></small></div>
       <p class="dim" id="petaKet"></p>
       <div id="legenda" class="leg"></div>
     </div>
   </section>
   <section id="v-data" hidden>
     <div class="band">
-      <label class="drop" id="drop"><strong>Unggah file Excel, CSV, GDB, KMZ, atau KML</strong><span>Satu file boleh berisi data aset, temuan, dan realisasi sekaligus. Ketuk untuk memilih, atau tarik file ke sini.</span><input id="file" type="file" accept=".xlsx,.xlsm,.csv,.txt,.kml,.kmz,.gdb,.zip" multiple></label>
+      <label class="drop" id="drop"><strong>Unggah file Excel, CSV, GDB, KMZ, atau KML</strong><span>Satu file boleh berisi data gardu, temuan, dan realisasi sekaligus. Ketuk untuk memilih, atau tarik file ke sini.</span><input id="file" type="file" accept=".xlsx,.xlsm,.csv,.txt,.kml,.kmz,.gdb,.zip" multiple></label>
       <div class="aksi"><button id="unduhTpl">Unduh template kosong</button><button id="unduhData" class="sec">Unduh semua data</button></div>
       <div class="gs"><h2>Perbarui data dari file peta</h2>
         <p class="dim">Pilih data yang mau diperbarui, lalu pilih file GDB, KMZ, atau KML. Nomor yang sudah ada diperbarui, nomor baru ditambahkan.</p>
-        <div class="aksi geo"><button data-geo="aset">Perbarui tagging aset</button><button data-geo="temuan">Perbarui temuan</button><button data-geo="realisasi">Perbarui realisasi</button></div>
+        <div class="aksi geo"><button data-geo="garis">Perbarui garis tagging aset</button><button data-geo="temuan">Perbarui temuan</button><button data-geo="realisasi">Perbarui realisasi</button></div>
         <p class="dim">GDB dari ArcGIS berbentuk folder. Jadikan ZIP lalu unggah dengan tombol di atas, atau pilih foldernya langsung dari komputer.</p>
         <div class="aksi"><button class="sec" id="pilihDir">Pilih folder GDB</button></div>
         <input id="fileGeo" type="file" multiple hidden><input id="dirGeo" type="file" webkitdirectory hidden></div>
       <div class="gs"><h2>Garis penyulang</h2><div id="garisInfo"></div></div>
+      <div class="gs"><h2>Gardu dan trafo</h2><div id="garduInfo"></div></div>
       <div class="gs"><h2>Google Sheet</h2>
         <label>Tautan Google Sheet<input id="gsUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..."></label>
         <p class="err" id="gsErr" role="alert"></p>
