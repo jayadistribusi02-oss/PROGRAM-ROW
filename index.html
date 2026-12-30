@@ -11,12 +11,16 @@
 <body>
 <header class="band">
   <div class="top">
+    <img src="logo-distribusi.png" alt="Logo Distribusi UP3 Jayapura" class="lgD">
     <h1>Validasi ROW pohon</h1>
-    <button id="unduhLap" class="lite">Unduh laporan Excel</button>
+    <img src="logo-pln.png" alt="Logo PLN" class="lgP">
   </div>
-  <nav aria-label="Bagian">
-    <a href="#hasil">Hasil</a><a href="#peta">Peta</a><a href="#data">Data</a><a href="#aturan">Aturan</a>
-  </nav>
+  <div class="menu">
+    <nav aria-label="Bagian">
+      <a href="#hasil">Hasil</a><a href="#peta">Peta</a><a href="#data">Data</a><a href="#aturan">Aturan</a>
+    </nav>
+    <button id="unduhLap" class="lite" aria-label="Unduh laporan Excel">Unduh<span> laporan Excel</span></button>
+  </div>
 </header>
 <div id="info" class="band note" role="status" hidden></div>
 <main>
@@ -83,6 +87,7 @@
     </div>
   </section>
 </main>
+<footer class="band slogan">GAS SAMPE KANDAS, TORANG BISA!!!</footer>
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script src="core.js"></script>

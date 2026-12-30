@@ -90,8 +90,17 @@ dialog::backdrop{background:#04140fa8}
 header.band{position:sticky;top:0;z-index:5}
 .saring:has(.zoom){display:flex;flex-wrap:wrap}.saring:has(.zoom)>label{flex:1 1 170px;max-width:300px}.zoom{flex-wrap:wrap}.lapisan{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;min-height:44px}.lapisan .kecil{display:block}.lapisan .cek{display:flex;gap:7px;align-items:center;min-height:44px;cursor:pointer}.lapisan b{font-variant-numeric:tabular-nums}#penuh[aria-pressed=true]{background:var(--act);color:var(--actT)}
 body.penuh{overflow:hidden}body.penuh #v-peta{position:fixed;inset:0;z-index:7;background:var(--bg);overflow:auto}body.penuh #v-peta>.band{height:100%;max-width:none;display:flex;flex-direction:column;padding:10px 12px;box-sizing:border-box}body.penuh #v-peta .saring{margin:0 0 10px}body.penuh .petak{flex:1 1 0;height:auto;min-height:260px}body.penuh #petaKet{display:none}body.penuh #legenda{margin-top:8px}
-@media(max-width:640px){.saring:has(.zoom)>label{flex:1 1 130px;max-width:none}.saring:has(.zoom)>.alas{flex:1 1 100%}header.band{padding-top:10px}header.band nav{margin-top:8px}header.band h1{font-size:22px}body.penuh #v-peta .saring{gap:8px}body.penuh #legenda{display:none}}
+@media(max-width:640px){.saring:has(.zoom)>label{flex:1 1 130px;max-width:none}.saring:has(.zoom)>.alas{flex:1 1 100%}body.penuh #v-peta .saring{gap:8px}body.penuh #legenda{display:none}}
 .lapisan .cek input{width:20px;height:20px;min-height:0;margin:0;flex:none}
 .saring:has(.zoom)>.alas{flex:0 1 230px}
-@media(max-width:640px){.saring:has(.zoom)>.alas{flex:1 1 100%}header.band .top{flex-wrap:nowrap;gap:8px}header.band h1{font-size:18px;white-space:nowrap}header.band .top button{font-size:13px;padding:8px 10px;white-space:nowrap}.lapisan{gap:0 14px;flex:1 1 100%}.lapisan>.kecil{display:none}
+@media(max-width:640px){.saring:has(.zoom)>.alas{flex:1 1 100%}.lapisan{gap:0 14px;flex:1 1 100%}.lapisan>.kecil{display:none}
 body.penuh #v-peta .saring{gap:6px}body.penuh .saring:has(.zoom)>label{flex:1 1 0;order:1;font-size:12px}body.penuh .saring select{font-size:14px;padding:6px}body.penuh .saring>.alas{order:2}body.penuh .saring>.zoom{order:3;flex:1 1 100%;flex-wrap:nowrap}body.penuh .zoom button{white-space:nowrap;padding-inline:12px}body.penuh .saring>#taruh{order:5;flex:1 1 100%;min-height:36px;padding:4px}body.penuh .saring>.lapisan{order:4;min-height:32px}body.penuh .lapisan .cek{min-height:32px}}
+
+/* logo dan slogan: baris logo selalu putih supaya warna asli kedua logo terbaca */
+header.band{padding:0;background:var(--deep2)}
+header .top{background:#fff;color:#00382f;flex-wrap:nowrap;gap:16px;padding:8px max(16px,calc((100vw - 1240px)/2))}header .top h1{flex:1;font-size:clamp(17px,3vw,32px)}
+.lgD{height:76px;width:auto;flex:none}.lgP{height:46px;width:auto;flex:none}
+header .menu{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px max(16px,calc((100vw - 1240px)/2)) 0}header .menu nav{margin:0}header .menu button{white-space:nowrap;min-height:38px;padding:6px 14px;margin-bottom:6px}
+body{min-height:100vh;display:flex;flex-direction:column}main{flex:1 0 auto}
+.slogan{background:var(--deep2);color:#ffd23f;text-align:center;font:700 clamp(17px,2.6vw,26px)/1.2 "Inter Tight",Inter,sans-serif;padding-block:20px;margin-top:24px}
+@media(max-width:640px){header .top{gap:10px;padding-block:6px}.lgD{height:54px}.lgP{height:28px}header .menu button span{display:none}}
