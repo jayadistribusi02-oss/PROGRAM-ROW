@@ -508,7 +508,7 @@ async function bacaSheet(id, nama) {
   const M = [], N = 1500; // dibaca bertahap agar tidak melewati batas ukuran jawaban
   for (let a = 1; a < 60000; a += N) {
     let v;
-    try { const x = await mcp.callTool('Google Sheets', 'get_values', { spreadsheetId: id, range: `${nama}!A${a}:N${a + N - 1}` }), p = typeof x.payload === 'string' ? JSON.parse(x.payload) : x.payload; v = p?.values || p?.content?.values; }
+    try { const x = await mcp.callTool('Google Sheets', 'get_values', { spreadsheetId: id, range: `${nama}!A${a}:O${a + N - 1}` }), p = typeof x.payload === 'string' ? JSON.parse(x.payload) : x.payload; v = p?.values || p?.content?.values; }
     catch (e) { if (a > 1 && e?.code === 'tool_error' && /grid/i.test(e.message || '')) break; throw e; } // melewati baris terakhir sheet
     if (!v?.length) break;
     v.forEach((b, i) => { M[a - 1 + i] = b; });
