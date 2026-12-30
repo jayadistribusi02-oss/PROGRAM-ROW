@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Validasi ROW pohon</title>
-<meta name="claude:search" content="Aplikasi untuk memvalidasi pekerjaan ROW tebang dan pangkas pohon di jaringan listrik. Data aset, temuan pohon, dan realisasi diunggah dari Excel, diambil dari Google Sheet, atau diisi lewat formulir, lalu dicocokkan otomatis menurut ID aset, koordinat, tanggal, tindakan, jumlah, jarak aman, dan foto. Menampilkan hasil per penyulang, peta titik, keputusan verifikator, dan laporan Excel. Tampilan hijau tua dan putih.">
+<meta name="claude:search" content="Aplikasi untuk memvalidasi pekerjaan ROW tebang dan pangkas pohon di jaringan listrik. Data aset, temuan pohon, dan realisasi diunggah dari Excel, GDB, KMZ, atau KML, diambil dari Google Sheet, atau diisi lewat formulir, lalu dicocokkan otomatis menurut ID aset, koordinat, tanggal, tindakan, jumlah, jarak aman, dan foto. Menampilkan hasil per penyulang, peta titik, keputusan verifikator, dan laporan Excel. Tampilan hijau tua dan putih.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -48,8 +48,14 @@
   </section>
   <section id="v-data" hidden>
     <div class="band">
-      <label class="drop" id="drop"><strong>Unggah file Excel atau CSV</strong><span>Satu file boleh berisi sheet Aset, Temuan, dan Realisasi sekaligus. Ketuk untuk memilih, atau tarik file ke sini.</span><input id="file" type="file" accept=".xlsx,.xlsm,.csv,.txt" multiple></label>
+      <label class="drop" id="drop"><strong>Unggah file Excel, CSV, GDB, KMZ, atau KML</strong><span>Satu file boleh berisi data aset, temuan, dan realisasi sekaligus. Ketuk untuk memilih, atau tarik file ke sini.</span><input id="file" type="file" accept=".xlsx,.xlsm,.csv,.txt,.kml,.kmz,.gdb,.zip" multiple></label>
       <div class="aksi"><button id="unduhTpl">Unduh template kosong</button><button id="unduhData" class="sec">Unduh semua data</button></div>
+      <div class="gs"><h2>Perbarui data dari file peta</h2>
+        <p class="dim">Pilih data yang mau diperbarui, lalu pilih file GDB, KMZ, atau KML. Nomor yang sudah ada diperbarui, nomor baru ditambahkan.</p>
+        <div class="aksi geo"><button data-geo="aset">Perbarui tagging aset</button><button data-geo="temuan">Perbarui temuan</button><button data-geo="realisasi">Perbarui realisasi</button></div>
+        <p class="dim">GDB dari ArcGIS berbentuk folder. Jadikan ZIP lalu unggah dengan tombol di atas, atau pilih foldernya langsung dari komputer.</p>
+        <div class="aksi"><button class="sec" id="pilihDir">Pilih folder GDB</button></div>
+        <input id="fileGeo" type="file" multiple hidden><input id="dirGeo" type="file" webkitdirectory hidden></div>
       <div class="gs"><h2>Google Sheet</h2>
         <label>Tautan Google Sheet<input id="gsUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..."></label>
         <p class="err" id="gsErr" role="alert"></p>
@@ -73,6 +79,7 @@
 <dialog id="dlg" aria-labelledby="dlgT"></dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script src="core.js"></script>
+<script src="geo.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

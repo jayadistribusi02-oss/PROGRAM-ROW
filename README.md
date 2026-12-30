@@ -18,7 +18,12 @@ Lalu buka `http://localhost:8000`. Untuk GitHub Pages, buka Settings > Pages, la
 
 1. Isi `template/Template validasi ROW pohon.xlsx`. Rumus di dalamnya langsung menampilkan hasil validasi.
 2. Unggah file itu di tab Data, atau tempel tautan Google Sheet dengan susunan yang sama.
-3. Sesuaikan batas jarak dan target hari di tab Aturan. Nilai awalnya asumsi, bukan ketentuan resmi.
+3. Untuk memperbarui dari peta, pakai tombol Perbarui tagging aset, Perbarui temuan, atau Perbarui realisasi, lalu cocokkan kolomnya. Yang didukung:
+   - KML dan KMZ, termasuk tabel atribut di dalamnya.
+   - GDB dari ArcGIS (File Geodatabase). Unggah foldernya sebagai ZIP atau pilih foldernya. Koordinat geografis, UTM, dan Web Mercator diubah ke WGS84.
+   - GDB dari Garmin MapSource atau BaseCamp (waypoint).
+   - Belum didukung: GDB terkompresi (CDF), ObjectID 64-bit, dan proyeksi lain. Garis dan bidang diwakili satu titik tengah.
+4. Sesuaikan batas jarak dan target hari di tab Aturan. Nilai awalnya asumsi, bukan ketentuan resmi.
 
 Data yang dimasukkan tersimpan di browser yang dipakai, tidak dikirim ke repositori ini, dan tidak terbagi ke perangkat lain. Google Sheet hanya bisa dibaca jika dibagikan lewat link, sehingga siapa pun yang memegang link bisa melihat isinya.
 
@@ -31,6 +36,7 @@ Data yang dimasukkan tersimpan di browser yang dipakai, tidak dikirim ke reposit
 | `index.html`, `style.css` | Halaman dan tampilan |
 | `app.js` | Interaksi, penyimpanan, unggah, Google Sheet |
 | `core.js` | Kolom data, aturan validasi, pembuat template dan laporan Excel |
+| `geo.js` | Pembaca KML, KMZ, dan GDB |
 | `exceljs.min.js` | Pustaka ExcelJS 4.4.0, lisensi MIT |
 | `template/` | Template kosong dan contoh terisi |
-| `test/` | Pengujian aturan: `node test/validasi.test.js` |
+| `test/` | Pengujian aturan: `node test/validasi.test.js` dan `node test/peta.test.js`. `test/data/` berisi data rekaan |

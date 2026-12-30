@@ -54,6 +54,7 @@ td b{font-weight:600}.kecil{font-size:14px;color:var(--dim);display:block}
 .tgl{white-space:nowrap}main a,dialog a{color:light-dark(#1f5f9e,#8fc1f5)}main a.btn{color:var(--actT);text-decoration:none}main a.btn.sec{background:none;color:var(--act)}.gs{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}.gs .aksi{margin:10px 0}.gs p.err{margin:6px 0 0}.zoom{display:flex;flex-wrap:wrap;gap:8px}.zoom button{background:none;color:var(--act)}
 .drop{display:block;border:2px dashed var(--act);border-radius:12px;padding:26px 18px;text-align:center;background:var(--soft);cursor:pointer;position:relative}
 .drop strong{display:block;color:var(--ink);font-size:19px}.drop input{position:absolute;inset:0;opacity:0;height:100%;cursor:pointer}.drop:focus-within,.drop.on{outline:3px solid var(--sebagian)}
+.lapis{border-top:1px solid var(--line);padding:4px 0 16px}.lapis .grid{margin-top:14px}.lapis details{margin-top:14px}summary{cursor:pointer;min-height:32px;font-weight:500}.lapis h3{overflow-wrap:anywhere}
 .tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
 .tiga>button{background:none;color:var(--ink);border:1px solid var(--line);text-align:left;font-weight:400}.tiga>button[aria-pressed=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
 .tiga b{display:block;font:700 26px/1.1 "Inter Tight",sans-serif}

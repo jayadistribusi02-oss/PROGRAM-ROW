@@ -21,7 +21,7 @@
     ] },
     temuan: { nama: 'Temuan', key: 'no', judul: 'Temuan pohon', cols: [
       { k: 'no', l: 'No Temuan', type: 'text', req: 2, w: 20, al: ['nomortemuan', 'idtemuan', 'kodetemuan'], h: 'Nomor unik tiap temuan. Dipakai lagi di sheet Realisasi.', ex: 'CONTOH-TM001' },
-      { k: 'tgl', l: 'Tanggal Temuan', type: 'date', req: 2, w: 16, al: ['tanggal', 'tgltemuan', 'tglinspeksi', 'tanggalinspeksi'], h: 'Format tanggal, contoh 05/12/2026.', ex: '2026-12-01' },
+      { k: 'tgl', l: 'Tanggal Temuan', type: 'date', req: 2, w: 16, al: ['tanggal', 'tgl', 'tgltemuan', 'tglinspeksi', 'tanggalinspeksi'], h: 'Format tanggal, contoh 05/12/2026.', ex: '2026-12-01' },
       { k: 'aset', l: 'ID Aset', type: 'text', req: 2, w: 20, al: ['kodeaset', 'tagaset', 'taging', 'tagging', 'notiang', 'kodetiang', 'nomortiang', 'idtiang'], h: 'Harus sama dengan ID Aset di sheet Aset.', ex: 'CONTOH-T001' },
       { k: 'pohon', l: 'Jenis Pohon', type: 'text', req: 0, w: 16, al: ['namapohon'], h: 'Contoh: mangga, ketapang, bambu.', ex: 'Ketapang' },
       { k: 'jml', l: 'Jumlah Pohon', type: 'int', req: 2, w: 14, al: ['jumlah', 'jumlahbatang', 'jmlpohon'], h: 'Jumlah batang, bilangan bulat.', ex: 2 },
@@ -38,7 +38,7 @@
       { k: 'no', l: 'No Realisasi', type: 'text', req: 2, w: 20, al: ['nomorrealisasi', 'idrealisasi', 'koderealisasi'], h: 'Nomor unik tiap pekerjaan.', ex: 'CONTOH-RL001' },
       { k: 'tem', l: 'No Temuan', type: 'text', req: 1, w: 20, al: ['nomortemuan', 'idtemuan', 'kodetemuan'], h: 'Harus sama dengan No Temuan di sheet Temuan. Boleh berulang jika dikerjakan bertahap.', ex: 'CONTOH-TM001' },
       { k: 'aset', l: 'ID Aset', type: 'text', req: 1, w: 20, al: ['kodeaset', 'tagaset', 'taging', 'tagging', 'notiang', 'kodetiang', 'nomortiang', 'idtiang'], h: 'ID aset yang tertera di lokasi pekerjaan, untuk dicocokkan dengan temuan.', ex: 'CONTOH-T001' },
-      { k: 'tgl', l: 'Tanggal Realisasi', type: 'date', req: 2, w: 16, al: ['tanggal', 'tglrealisasi', 'tanggalpekerjaan', 'tglpekerjaan'], h: 'Format tanggal, contoh 08/12/2026.', ex: '2026-12-04' },
+      { k: 'tgl', l: 'Tanggal Realisasi', type: 'date', req: 2, w: 16, al: ['tanggal', 'tgl', 'tglrealisasi', 'tanggalpekerjaan', 'tglpekerjaan'], h: 'Format tanggal, contoh 08/12/2026.', ex: '2026-12-04' },
       { k: 'tind', l: 'Tindakan', type: 'tind', list: TINDAKAN, req: 2, w: 13, al: ['realisasi', 'jenispekerjaan', 'pekerjaan'], h: 'Tebang atau Pangkas, sesuai yang dikerjakan.', ex: 'Pangkas' },
       { k: 'jml', l: 'Jumlah Pohon', type: 'int', req: 2, w: 14, al: ['jumlah', 'jumlahbatang', 'jumlahrealisasi', 'jmlpohon'], h: 'Jumlah batang yang dikerjakan.', ex: 2 },
       { k: 'jarak', l: 'Jarak Setelah (m)', type: 'pos', req: 1, w: 15, al: ['jaraksetelah', 'jaraksesudah', 'jarak'], h: 'Jarak ranting terdekat ke penghantar setelah dikerjakan, dalam meter. Tidak perlu untuk Tebang.', ex: 3 },
@@ -168,6 +168,39 @@
       if (seen.has(key)) { out.ganda.push({ baris: i + 1, key: row[F[t].key], sebab: `nomor sama dengan baris ${seen.get(key)[1]}, baris terakhir yang dipakai` }); out.rows[seen.get(key)[0]] = row; seen.get(key)[1] = i + 1; }
       else { seen.set(key, [out.rows.length, i + 1]); out.rows.push(row); }
     }
+    return out;
+  }
+  /* ---------- data dari file peta ----------
+     peta: { kolom aplikasi: 'c:<nama kolom file>' | 't:<nilai tetap>' | 'a:koor' (nomor dari koordinat) | 'a:aset' (aset terdekat) } */
+  function petaAwal(t, kolom, LAT, LNG) {
+    const m = mapHead(t, kolom), p = Object.fromEntries(Object.entries(m).map(([k, i]) => [k, 'c:' + kolom[i]])), key = F[t].key;
+    if (kolom.includes(LAT)) { p.lat = 'c:' + LAT; p.lng = 'c:' + LNG; }
+    if (!p[key]) { const n = kolom.find(x => /^(nama|name)$/i.test(x)); if (n && !Object.values(p).includes('c:' + n)) p[key] = 'c:' + n; }
+    if (t === 'temuan' && !p.aset && p.lat) p.aset = 'a:aset';
+    return p;
+  }
+  const terurut = o => JSON.stringify(Object.entries(o).filter(x => x[1] !== undefined).sort(([a], [b]) => a < b ? -1 : 1));
+  // Baris lama dengan nomor sama dilengkapi, bukan diganti: isian kosong di file tidak menghapus data lama.
+  function dariPeta(t, baris, peta, lama, aset, cfg) {
+    const key = F[t].key, M = new Map(lama.map(r => [nk(r[key]), r])), asal = new Map(M), seen = new Set(), out = { t, tolak: [], warn: [], ganda: [], kurang: [] };
+    const A = Object.values(peta).includes('a:aset') ? aset.filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lng)) : [];
+    const dekat = p => { let b = { ...CFG, ...cfg }.tolAset, id = ''; for (const a of A) { if (Math.abs(a.lat - p.lat) * 111000 > b) continue; const d = dist(a, p); if (d <= b) { b = d; id = a.id; } } return id; };
+    baris.forEach((b, i) => {
+      const isi = {}, warn = [];
+      for (const c of F[t].cols) { const p = peta[c.k]; if (!p || p[0] === 'a') continue; const [v, e] = conv(c, p[0] === 't' ? p.slice(2) : b[p.slice(2)]); if (v !== '') isi[c.k] = v; if (e) warn.push(e); }
+      if (isi.lat === undefined || isi.lng === undefined) { delete isi.lat; delete isi.lng; }
+      if (peta[key] === 'a:koor' && isi.lat !== undefined) isi[key] = `${t === 'aset' ? 'AS' : t === 'temuan' ? 'TM' : 'RL'}${isi.lat.toFixed(5)}_${isi.lng.toFixed(5)}`;
+      const k = nk(isi[key]), dulu = M.get(k), row = { ...dulu, ...isi };
+      if (peta.aset === 'a:aset' && !row.aset) { const id = Number.isFinite(row.lat) ? dekat(row) : ''; if (id) row.aset = id; else if (k) warn.push(`Tidak ada aset dalam jarak ${nf({ ...CFG, ...cfg }.tolAset)} m`); }
+      const err = !k ? [`${F[t].cols[0].l} kosong`] : F[t].cols.filter(c => c.req === 2 && row[c.k] === undefined).map(c => `${c.l} kosong`);
+      if (err.length) { out.tolak.push({ baris: i + 1, key: isi[key] || '', sebab: [...err, ...warn].join('; ') }); return; }
+      if (warn.length) out.warn.push({ baris: i + 1, key: isi[key], sebab: warn.join('; ') });
+      if (seen.has(k)) out.ganda.push({ baris: i + 1, key: isi[key], sebab: 'nomor sudah ada pada objek sebelumnya, isian terakhir yang dipakai' });
+      if (dulu) row[key] = dulu[key];
+      seen.add(k); M.set(k, row);
+    });
+    const rows = [...seen].map(k => M.get(k)); out.rows = rows.filter(r => { const a = asal.get(nk(r[key])); return !a || terurut(a) !== terurut(r); });
+    out.sama = rows.length - out.rows.length; out.semua = [...M.values()];
     return out;
   }
   function parseCsv(txt) {
@@ -563,5 +596,5 @@
     return D;
   }
 
-  G.ROW = { F, CFG, ST, nk, conv, cleanRow, parseMatrix, parseCsv, wsMatrix, dist, validate, alasan, buildTemplate, buildReport, example, tglId, nf, mt, addDay };
+  G.ROW = { F, CFG, ST, nk, conv, cleanRow, parseMatrix, petaAwal, dariPeta, parseCsv, wsMatrix, dist, validate, alasan, buildTemplate, buildReport, example, tglId, nf, mt, addDay };
 })(globalThis);
