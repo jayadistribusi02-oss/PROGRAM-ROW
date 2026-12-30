@@ -22,8 +22,9 @@ Lalu buka `http://localhost:8000`. Untuk GitHub Pages, buka Settings > Pages, la
    - KML dan KMZ, termasuk tabel atribut di dalamnya.
    - GDB dari ArcGIS (File Geodatabase). Unggah foldernya sebagai ZIP atau pilih foldernya. Koordinat geografis, UTM, dan Web Mercator diubah ke WGS84.
    - GDB dari Garmin MapSource atau BaseCamp (waypoint).
-   - Belum didukung: GDB terkompresi (CDF), ObjectID 64-bit, dan proyeksi lain. Garis dan bidang diwakili satu titik tengah.
-4. Sesuaikan batas jarak dan target hari di tab Aturan. Nilai awalnya asumsi, bukan ketentuan resmi.
+   - Belum didukung: GDB terkompresi (CDF), ObjectID 64-bit, dan proyeksi lain. Untuk aset, temuan, dan realisasi, garis dan bidang diwakili satu titik tengah.
+4. Untuk menampilkan jaringan, pakai tombol Perbarui garis penyulang dengan KML, KMZ, atau GDB berisi garis. Tab Peta menampilkannya di atas peta biasa (OpenStreetMap) atau satelit (Esri World Imagery), jadi perlu internet.
+5. Sesuaikan batas jarak dan target hari di tab Aturan. Nilai awalnya asumsi, bukan ketentuan resmi.
 
 Data yang dimasukkan tersimpan di browser yang dipakai, tidak dikirim ke repositori ini, dan tidak terbagi ke perangkat lain. Google Sheet hanya bisa dibaca jika dibagikan lewat link, sehingga siapa pun yang memegang link bisa melihat isinya.
 
@@ -37,6 +38,7 @@ Data yang dimasukkan tersimpan di browser yang dipakai, tidak dikirim ke reposit
 | `app.js` | Interaksi, penyimpanan, unggah, Google Sheet |
 | `core.js` | Kolom data, aturan validasi, pembuat template dan laporan Excel |
 | `geo.js` | Pembaca KML, KMZ, dan GDB |
+| `peta.js` | Alas peta dan garis penyulang |
 | `exceljs.min.js` | Pustaka ExcelJS 4.4.0, lisensi MIT |
 | `template/` | Template kosong dan contoh terisi |
 | `test/` | Pengujian aturan: `node test/validasi.test.js` dan `node test/peta.test.js`. `test/data/` berisi data rekaan |

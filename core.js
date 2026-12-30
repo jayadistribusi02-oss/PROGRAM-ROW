@@ -52,6 +52,21 @@
     ] }
   };
 
+  // Garis penyulang hanya untuk peta: tidak ikut template dan validasi. Bentuk garis disimpan di g, panjang (m) di m.
+  const GARIS = { nama: 'Garis penyulang', key: 'id', judul: 'Garis penyulang', cols: [
+    { k: 'id', l: 'ID Segmen', type: 'text', req: 1, al: ['assetnum', 'idaset', 'ssotnumber', 'kodeaset', 'idsegmen', 'globalid'] },
+    { k: 'peny', l: 'Penyulang', type: 'text', req: 1, al: ['feeder', 'namapenyulang', 'parent'] },
+    { k: 'nama', l: 'Nama Segmen', type: 'text', req: 0, al: ['description', 'deskripsi', 'namasegmen', 'nama', 'name'] },
+    { k: 'ulp', l: 'ULP', type: 'text', req: 0, al: ['owneraset', 'unit', 'rayon'] },
+    { k: 'jenis', l: 'Jenis Jaringan', type: 'text', req: 0, al: ['subclass', 'jaringan', 'tegangan', 'jenis'] },
+    { k: 'kond', l: 'Penghantar', type: 'text', req: 0, al: ['jenisjtm', 'jenispenghantar', 'konduktor'] },
+    { k: 'uk', l: 'Penampang (mm2)', type: 'text', req: 0, al: ['ukuranpenghantartm', 'ukuranpenghantar', 'penampang', 'luaspenampang'] },
+    { k: 'dari', l: 'Dari', type: 'text', req: 0, al: ['connectfrom'] },
+    { k: 'sampai', l: 'Sampai', type: 'text', req: 0, al: ['connectto', 'ke'] },
+    { k: 'status', l: 'Status', type: 'text', req: 0, al: ['statusoperasi'] }
+  ] };
+  const DEF = { ...F, garis: GARIS }, SG = Symbol.for('garis');
+
   const CFG = { tolAset: 50, tolPohon: 25, minTM: 2.5, minTR: 0.5, slaT: 7, slaS: 30, slaR: 90, wajibFoto: true, wajibIzin: false };
   const ST = {
     valid: 'Valid', periksa: 'Perlu diperiksa', tidak: 'Tidak sesuai',
@@ -134,9 +149,10 @@
   /* ---------- pembacaan sheet ---------- */
   function mapHead(t, cells) {
     const s = cells.map(slug), used = new Set(), m = {};
-    for (const exact of [true, false]) for (const c of F[t].cols) {
+    for (const exact of [true, false]) for (const c of DEF[t].cols) {
       if (m[c.k] !== undefined) continue;
       const names = exact ? [slug(c.l)] : c.al.map(slug);
+      if (t === 'garis' && !exact) { const n = names.find(n => s.some((x, j) => x === n && !used.has(j))); if (n) { m[c.k] = s.findIndex((x, j) => x === n && !used.has(j)); used.add(m[c.k]); } continue; } // urutan nama lain menentukan pilihan
       const i = s.findIndex((x, j) => x && !used.has(j) && names.includes(x));
       if (i >= 0) { m[c.k] = i; used.add(i); }
     }
@@ -173,8 +189,8 @@
   /* ---------- data dari file peta ----------
      peta: { kolom aplikasi: 'c:<nama kolom file>' | 't:<nilai tetap>' | 'a:koor' (nomor dari koordinat) | 'a:aset' (aset terdekat) } */
   function petaAwal(t, kolom, LAT, LNG) {
-    const m = mapHead(t, kolom), p = Object.fromEntries(Object.entries(m).map(([k, i]) => [k, 'c:' + kolom[i]])), key = F[t].key;
-    if (kolom.includes(LAT)) { p.lat = 'c:' + LAT; p.lng = 'c:' + LNG; }
+    const m = mapHead(t, kolom), p = Object.fromEntries(Object.entries(m).map(([k, i]) => [k, 'c:' + kolom[i]])), key = DEF[t].key;
+    if (t !== 'garis' && kolom.includes(LAT)) { p.lat = 'c:' + LAT; p.lng = 'c:' + LNG; }
     if (!p[key]) { const n = kolom.find(x => /^(nama|name)$/i.test(x)); if (n && !Object.values(p).includes('c:' + n)) p[key] = 'c:' + n; }
     if (t === 'temuan' && !p.aset && p.lat) p.aset = 'a:aset';
     return p;
@@ -182,17 +198,23 @@
   const terurut = o => JSON.stringify(Object.entries(o).filter(x => x[1] !== undefined).sort(([a], [b]) => a < b ? -1 : 1));
   // Baris lama dengan nomor sama dilengkapi, bukan diganti: isian kosong di file tidak menghapus data lama.
   function dariPeta(t, baris, peta, lama, aset, cfg) {
-    const key = F[t].key, M = new Map(lama.map(r => [nk(r[key]), r])), asal = new Map(M), seen = new Set(), out = { t, tolak: [], warn: [], ganda: [], kurang: [] };
+    const key = DEF[t].key, M = new Map(lama.map(r => [nk(r[key]), r])), asal = new Map(M), seen = new Set(), out = { t, tolak: [], warn: [], ganda: [], kurang: [] };
     const A = Object.values(peta).includes('a:aset') ? aset.filter(a => Number.isFinite(a.lat) && Number.isFinite(a.lng)) : [];
     const dekat = p => { let b = { ...CFG, ...cfg }.tolAset, id = ''; for (const a of A) { if (Math.abs(a.lat - p.lat) * 111000 > b) continue; const d = dist(a, p); if (d <= b) { b = d; id = a.id; } } return id; };
     baris.forEach((b, i) => {
       const isi = {}, warn = [];
-      for (const c of F[t].cols) { const p = peta[c.k]; if (!p || p[0] === 'a') continue; const [v, e] = conv(c, p[0] === 't' ? p.slice(2) : b[p.slice(2)]); if (v !== '') isi[c.k] = v; if (e) warn.push(e); }
+      for (const c of DEF[t].cols) { const p = peta[c.k]; if (!p || p[0] === 'a') continue; const [v, e] = conv(c, p[0] === 't' ? p.slice(2) : b[p.slice(2)]); if (v !== '') isi[c.k] = v; if (e) warn.push(e); }
       if (isi.lat === undefined || isi.lng === undefined) { delete isi.lat; delete isi.lng; }
       if (peta[key] === 'a:koor' && isi.lat !== undefined) isi[key] = `${t === 'aset' ? 'AS' : t === 'temuan' ? 'TM' : 'RL'}${isi.lat.toFixed(5)}_${isi.lng.toFixed(5)}`;
+      if (t === 'garis') {
+        if (!b[SG]) { out.tolak.push({ baris: i + 1, key: isi.id || '', sebab: 'objek ini bukan garis' }); return; }
+        Object.assign(isi, b[SG]); if (/^dummy$/i.test(isi.nama)) delete isi.nama; if (isi.peny) isi.peny = isi.peny.replace(/^(feeder|penyulang)\s+/i, '');
+        if (!isi.id || /^(aset|asset) baru$|^dummy$/i.test(isi.id)) isi.id = `SEG ${isi.nama || ''} ${isi.g[0].slice(0, 10)}`.replace(/\s+/g, ' ').slice(0, 120);
+        const id = isi.id; for (let n = 2; seen.has(nk(isi.id)) && M.get(nk(isi.id)).g.join() !== isi.g.join(); n++) isi.id = `${id} #${n}`; // nomor sama tetapi garis berbeda
+      }
       const k = nk(isi[key]), dulu = M.get(k), row = { ...dulu, ...isi };
       if (peta.aset === 'a:aset' && !row.aset) { const id = Number.isFinite(row.lat) ? dekat(row) : ''; if (id) row.aset = id; else if (k) warn.push(`Tidak ada aset dalam jarak ${nf({ ...CFG, ...cfg }.tolAset)} m`); }
-      const err = !k ? [`${F[t].cols[0].l} kosong`] : F[t].cols.filter(c => c.req === 2 && row[c.k] === undefined).map(c => `${c.l} kosong`);
+      const err = !k ? [`${DEF[t].cols[0].l} kosong`] : DEF[t].cols.filter(c => c.req === 2 && row[c.k] === undefined).map(c => `${c.l} kosong`);
       if (err.length) { out.tolak.push({ baris: i + 1, key: isi[key] || '', sebab: [...err, ...warn].join('; ') }); return; }
       if (warn.length) out.warn.push({ baris: i + 1, key: isi[key], sebab: warn.join('; ') });
       if (seen.has(k)) out.ganda.push({ baris: i + 1, key: isi[key], sebab: 'nomor sudah ada pada objek sebelumnya, isian terakhir yang dipakai' });
@@ -596,5 +618,5 @@
     return D;
   }
 
-  G.ROW = { F, CFG, ST, nk, conv, cleanRow, parseMatrix, petaAwal, dariPeta, parseCsv, wsMatrix, dist, validate, alasan, buildTemplate, buildReport, example, tglId, nf, mt, addDay };
+  G.ROW = { F, GARIS, CFG, ST, nk, conv, cleanRow, parseMatrix, petaAwal, dariPeta, parseCsv, wsMatrix, dist, validate, alasan, buildTemplate, buildReport, example, tglId, nf, mt, addDay };
 })(globalThis);

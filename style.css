@@ -48,8 +48,14 @@ td b{font-weight:600}.kecil{font-size:14px;color:var(--dim);display:block}
 .hal{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:16px}
 .kosong{text-align:center;padding:44px 16px;background:var(--soft);border-radius:12px;margin-top:8px}.kosong p{margin:8px auto 18px;max-width:56ch}.kosong .aksi{justify-content:center}
 .aksi{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
-#peta{display:block;width:100%;height:min(66vh,620px);background:var(--soft);border-radius:12px;touch-action:none;cursor:grab}
-#peta text{font:600 12px Inter,sans-serif;fill:var(--dim)}#peta [data-key]{cursor:pointer}
+:root{--p-darat:light-dark(#f3f1ea,#16211e);--p-air:light-dark(#a9d3e6,#0b3547);--p-jalan:light-dark(#fff,#3a4744);--p-utama:light-dark(#ffe08a,#6d5f2e);--p-tepi:light-dark(#cfcabd,#0c1412);--p-jauh:light-dark(#cdbf9d,#4a5753);--p-tepigaris:light-dark(#ffffffe0,#0b1412d0);--p-skala:light-dark(#ffffffd0,#0c1613c8)}
+.petak{position:relative;height:min(74vh,760px);border-radius:12px;overflow:hidden;background:var(--soft)}
+.petak canvas,#peta{position:absolute;inset:0;width:100%;height:100%;display:block}
+#peta{touch-action:none;cursor:grab}
+#kredit{position:absolute;right:0;bottom:0;background:#0b1a17c0;color:#fff;font-size:11px;padding:3px 8px;border-radius:8px 0 0 0;pointer-events:none;max-width:62%}
+.petak+.dim{margin-top:12px}
+.alas{display:flex}.alas button{flex:1;background:none;color:var(--act);white-space:nowrap}.alas button:first-child{border-radius:8px 0 0 8px;border-right:0}.alas button:last-child{border-radius:0 8px 8px 0}.alas button[aria-pressed=true]{background:var(--act);color:var(--actT)}
+#peta text{font:600 12px Inter,sans-serif;fill:var(--ink);stroke:var(--bg);stroke-width:3.5px;paint-order:stroke}#peta [data-key]{cursor:pointer}
 .leg{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;font-size:14px}.leg span{display:inline-flex;align-items:center}
 .tgl{white-space:nowrap}main a,dialog a{color:light-dark(#1f5f9e,#8fc1f5)}main a.btn{color:var(--actT);text-decoration:none}main a.btn.sec{background:none;color:var(--act)}.gs{border-top:1px solid var(--line);margin-top:22px;padding-top:20px}.gs .aksi{margin:10px 0}.gs p.err{margin:6px 0 0}.zoom{display:flex;flex-wrap:wrap;gap:8px}.zoom button{background:none;color:var(--act)}
 .drop{display:block;border:2px dashed var(--act);border-radius:12px;padding:26px 18px;text-align:center;background:var(--soft);cursor:pointer;position:relative}
@@ -78,4 +84,4 @@ dialog::backdrop{background:#04140fa8}
 @media(max-width:640px){nav a{padding:11px 10px}
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0 3px 7.5em;position:relative}.stack td::before{content:attr(data-l);position:absolute;left:0;width:7em;color:var(--dim);font-size:14px}
 .prow{grid-template-columns:minmax(0,1fr) auto}.prow .bar{grid-column:1/-1;grid-row:2}.tiga>button{padding:10px}.tiga small{display:none}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:12px}
-.db{padding:14px}.db table.band3 td,.db table.band3 th{padding:7px 4px;font-size:13px}.db table.band3 th:first-child,.db table.band3 td:first-child{font-size:13px;width:24%}.band3 td a{font-size:12px;letter-spacing:-.03em}.saring:has(.zoom){grid-template-columns:1fr}}
+.db{padding:14px}.db table.band3 td,.db table.band3 th{padding:7px 4px;font-size:13px}.db table.band3 th:first-child,.db table.band3 td:first-child{font-size:13px;width:24%}.band3 td a{font-size:12px;letter-spacing:-.03em}.saring:has(.zoom){grid-template-columns:1fr}.petak{height:64vh}}

@@ -2,7 +2,7 @@
    GEO.baca([{ nama, buf }]) mengembalikan { lapis: [{ nama, kolom, baris, lain }], salah: [] }.
    Tiap baris adalah objek { kolom: nilai } ditambah kolom LAT dan LNG dalam WGS84. */
 (function (G) {
-  const LAT = 'Latitude (titik peta)', LNG = 'Longitude (titik peta)', MAKS = 600e6;
+  const GARIS = Symbol.for('garis'), LAT = 'Latitude (titik peta)', LNG = 'Longitude (titik peta)', MAKS = 600e6;
   const galat = s => Object.assign(new Error(s), { ramah: true });
   const utf8 = new TextDecoder('utf-8'), utf16 = new TextDecoder('utf-16le');
 
@@ -42,6 +42,15 @@
   const tglLokal = d => isNaN(d) ? undefined : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const bulat = v => +v.toFixed(7);
 
+  // ruas berurutan yang ujungnya bertemu disatukan, lalu disandikan ringkas (6 desimal)
+  function sandi(P) {
+    const J = []; for (const p of P) { if (p.length < 2) continue; const a = J.at(-1), u = a?.at(-1); if (u && Math.abs(u[0] - p[0][0]) < 2e-7 && Math.abs(u[1] - p[0][1]) < 2e-7) a.push(...p.slice(1)); else J.push([...p]); }
+    let m = 0; const R = Math.PI / 180;
+    const g = J.map(p => { let o = '', a = 0, b = 0; const t = v => { v = v < 0 ? -v * 2 - 1 : v * 2; while (v >= 32) { o += String.fromCharCode(32 + v % 32 + 63); v = Math.floor(v / 32); } o += String.fromCharCode(v + 63); };
+      p.forEach(([x, y], i) => { if (i) m += Math.hypot((x - p[i - 1][0]) * Math.cos(y * R), y - p[i - 1][1]) * R * 6371008.8; const A = Math.round(y * 1e6), B = Math.round(x * 1e6); t(A - a); t(B - b); a = A; b = B; }); return o; });
+    const L = J.reduce((a, b) => b.length > a.length ? b : a, []); return { g, m: Math.round(m), L };
+  }
+
   /* ---------- KML ---------- */
   const tebak = s => /realisasi|sudah.?(tebang|pangkas)|hasil.?(tebang|pangkas)/i.test(s) ? 'realisasi' : /temuan|pohon|inspeksi|\brow\b/i.test(s) ? 'temuan' : /aset|asset|tag+ing|tiang|gardu|sutm|sutr|\bjtm\b|\bjtr\b|jaringan|penyulang|feeder/i.test(s) ? 'aset' : '';
   function kml(txt, file) {
@@ -68,7 +77,10 @@
       const w = all(p, 'when')[0] || all(p, 'begin')[0]; if (w) { const s = teks(w); b.Tanggal ??= /T.*(Z|[+-]\d\d:?\d\d)$/.test(s) ? tglLokal(new Date(s)) ?? s.slice(0, 10) : s.slice(0, 10); } // jam UTC dijadikan tanggal setempat
       if (jalur.length) b.Folder = jalur.at(-1);
       let g = null, jenis = 'titik';
-      for (const [n, j] of [['Point', 'titik'], ['LineString', 'garis'], ['Polygon', 'bidang']]) { const el = all(p, n)[0]; if (el) { g = wakil(j, [xy(teks(all(el, 'coordinates')[0]))]); jenis = j; break; } }
+      const ttk = n => all(p, n).map(el => xy(teks(all(el, 'coordinates')[0]))), T = ttk('Point'), LN = ttk('LineString');
+      if (T.length) g = wakil('titik', T);
+      else if (LN.length) { const s = sandi(LN); jenis = 'garis'; g = wakil('garis', [s.L]); if (s.g.length) b[GARIS] = { g: s.g, m: s.m }; }
+      else { const B = ttk('Polygon'); if (B.length) { jenis = 'bidang'; g = wakil('bidang', B); } }
       if (g) { b[LNG] = bulat(g[0]); b[LAT] = bulat(g[1]); }
       const t = jalur.slice().reverse().map(tebak).find(Boolean) || '', k = t || '-';
       if (!K.has(k)) K.set(k, { nama: file, folder: new Set(), t, baris: [], lain: 0 });
@@ -173,9 +185,9 @@
     if ([8, 18, 20, 28, 53].includes(j)) { for (let i = 0; i < 4; i++) vu(B, q); return { j: 'titik', p: [[[X(vs(B, q)), Y(vs(B, q))]]] }; }
     if (![3, 10, 13, 23, 50, 5, 15, 19, 25, 51].includes(j)) return null;
     const np = vu(B, q); if (gt & 0x20000000) vu(B, q); for (let i = 0; i < 4; i++) vu(B, q);
-    let s0 = n; if (np > 1) { s0 = vu(B, q); for (let i = 2; i < np; i++) vu(B, q); }
-    let x = 0, y = 0; const P = []; for (let i = 0; i < s0; i++) { x += vs(B, q); y += vs(B, q); P.push([X(x), Y(y)]); }
-    return { j: [3, 10, 13, 23, 50].includes(j) ? 'garis' : 'bidang', p: [P] };
+    const N = []; let sisa = n; for (let i = 1; i < np; i++) { const c = vu(B, q); N.push(c); sisa -= c; } N.push(sisa);
+    let x = 0, y = 0; const P = N.map(c => { const p = []; for (let i = 0; i < c; i++) { x += vs(B, q); y += vs(B, q); p.push([X(x), Y(y)]); } return p; });
+    return { j: [3, 10, 13, 23, 50].includes(j) ? 'garis' : 'bidang', p: P };
   }
   function fgdb(files, nama) {
     const M = new Map(files.map(f => [f.nama.split('/').pop().toLowerCase(), f.buf])), T = i => 'a' + i.toString(16).padStart(8, '0'), buka = i => M.has(T(i) + '.gdbtable') && M.has(T(i) + '.gdbtablx') ? tabel(M.get(T(i) + '.gdbtable'), M.get(T(i) + '.gdbtablx')) : null;
@@ -190,7 +202,7 @@
       if (PJ?.geser) L.catatan.push('Datum peta bukan WGS84 atau DGN95, posisi bisa bergeser. Periksa di tab Peta.');
       for (const b of t.baris()) {
         const o = {}; for (const [k, l] of kol) if (b[k] !== undefined) o[l] = b[k];
-        if (b.__g) { if (b.__g.j !== 'titik') L.lain++; const g = wakil(b.__g.j, b.__g.p), q = !g || PJ.nama ? null : PJ.f ? PJ.f(...g) : g; if (q && Math.abs(q[1]) <= 90) { o[LNG] = bulat(q[0]); o[LAT] = bulat(q[1]); } }
+        if (b.__g) { if (b.__g.j !== 'titik') L.lain++; let g = null; const ub = PJ.nama ? null : PJ.f || ((x, y) => [x, y]); if (b.__g.j === 'garis' && ub) { const s = sandi(b.__g.p.map(p => p.map(c => ub(...c)))); if (s.g.length) o[GARIS] = { g: s.g, m: s.m }; } g = wakil(b.__g.j, b.__g.j === 'garis' ? [b.__g.p.reduce((a, c) => c.length > a.length ? c : a, [])] : b.__g.p); const q = !g || PJ.nama ? null : PJ.f ? PJ.f(...g) : g; if (q && Math.abs(q[1]) <= 90) { o[LNG] = bulat(q[0]); o[LAT] = bulat(q[1]); } }
         L.baris.push(o);
       }
       if (L.baris.length) out.push(L);
@@ -247,8 +259,8 @@
     const lapis = [], salah = [];
     if (files.some(f => /\.gdbtable$/i.test(f.nama))) { try { lapis.push(...await kumpul(files, 'GDB', 1)); } catch (e) { salah.push(`Folder GDB: ${e.ramah ? e.message : 'isinya tidak bisa dibaca'}`); } }
     else for (const f of files) { try { lapis.push(...await satu(f)); } catch (e) { salah.push(`${f.nama}: ${e.ramah ? e.message : 'file tidak bisa dibaca'}`); } }
-    for (const L of lapis) { const K = new Set(); for (const b of L.baris) for (const k in b) K.add(k); L.kolom = [...K]; L.catatan ||= []; if (L.lain) L.catatan.push(`${L.lain} objek berupa garis atau bidang. Posisinya diwakili titik tengah.`); }
+    for (const L of lapis) { const K = new Set(); for (const b of L.baris) for (const k in b) K.add(k); L.kolom = [...K]; L.catatan ||= []; L.garis = L.baris.filter(b => b[GARIS]).length; if (L.garis && L.garis >= L.baris.length / 2 && ['', 'aset'].includes(L.tebakan)) L.tebakan = 'garis'; if (L.lain) L.catatan.push(`${L.garis ? `${L.garis} berupa garis. ` : ''}Jika dimasukkan sebagai aset, temuan, atau realisasi, garis dan bidang diwakili satu titik tengah.`); }
     return { lapis, salah };
   }
-  G.GEO = { baca, LAT, LNG, proyeksi };
+  G.GEO = { baca, GARIS, LAT, LNG, proyeksi };
 })(globalThis);

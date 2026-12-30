@@ -15,5 +15,9 @@ const R = globalThis.ROW, G = globalThis.GEO, buka = n => { const b = fs.readFil
   assert.strictEqual(lagi.rows.length, 0); assert.strictEqual(lagi.sama, 2);
   const g = (await G.baca([buka('garmin3.gdb')])).lapis[0].baris;
   assert.strictEqual(g[0].Nama, 'PTI-01'); assert.strictEqual(g[0][G.LAT], -2.533914);
+  // garis penyulang: ruas bersambung disatukan, nomor kembar dengan bentuk berbeda dipisah
+  const SG = Symbol.for('garis'), garis = [{ ASSETNUM: 'X', PENYULANG: 'FEEDER A', [SG]: { g: ['ab'], m: 5 } }, { ASSETNUM: 'X', PENYULANG: 'FEEDER A', [SG]: { g: ['cd'], m: 5 } }, { ASSETNUM: 'Y' }];
+  const J = R.dariPeta('garis', garis, R.petaAwal('garis', ['ASSETNUM', 'PENYULANG'], G.LAT, G.LNG), [], [], R.CFG);
+  assert.deepStrictEqual(J.rows.map(r => [r.id, r.peny]), [['X', 'A'], ['X #2', 'A']]); assert.strictEqual(J.tolak.length, 1);
   console.log('Semua pengujian lolos');
 })().catch(e => { console.error(e); process.exit(1); });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Validasi ROW pohon</title>
-<meta name="claude:search" content="Aplikasi untuk memvalidasi pekerjaan ROW tebang dan pangkas pohon di jaringan listrik. Data aset, temuan pohon, dan realisasi diunggah dari Excel, GDB, KMZ, atau KML, diambil dari Google Sheet, atau diisi lewat formulir, lalu dicocokkan otomatis menurut ID aset, koordinat, tanggal, tindakan, jumlah, jarak aman, dan foto. Menampilkan hasil per penyulang, peta titik, keputusan verifikator, dan laporan Excel. Tampilan hijau tua dan putih.">
+<meta name="claude:search" content="Aplikasi untuk memvalidasi pekerjaan ROW tebang dan pangkas pohon di jaringan listrik. Data aset, temuan pohon, dan realisasi diunggah dari Excel, GDB, KMZ, atau KML, diambil dari Google Sheet, atau diisi lewat formulir, lalu dicocokkan otomatis menurut ID aset, koordinat, tanggal, tindakan, jumlah, jarak aman, dan foto. Menampilkan hasil per penyulang, peta garis penyulang dan titik di atas peta jalan atau citra satelit, keputusan verifikator, dan laporan Excel. Tampilan hijau tua dan putih.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -39,10 +39,11 @@
     <div class="band">
       <div class="saring">
         <label>Penyulang<select id="pPeny"></select></label>
+        <div class="alas" role="group" aria-label="Jenis peta"><button data-alas="biasa">Peta biasa</button><button data-alas="satelit">Satelit</button></div>
         <div class="zoom"><button id="zIn" aria-label="Perbesar">+</button><button id="zOut" aria-label="Perkecil">−</button><button id="zAll">Tampilkan semua</button></div>
       </div>
-      <p class="dim" id="petaKet">Skema posisi dari koordinat, tanpa gambar jalan. Garis abu-abu menghubungkan temuan ke aset, garis merah menghubungkan realisasi yang melewati batas jarak. Geser untuk berpindah, ketuk titik untuk rincian.</p>
-      <svg id="peta" role="img" aria-label="Peta skema aset, temuan, dan realisasi"></svg>
+      <div class="petak"><canvas id="alas" aria-hidden="true"></canvas><svg id="peta" role="img" aria-label="Peta garis penyulang, aset, temuan, dan realisasi"></svg><small id="kredit"></small></div>
+      <p class="dim" id="petaKet"></p>
       <div id="legenda" class="leg"></div>
     </div>
   </section>
@@ -56,6 +57,7 @@
         <p class="dim">GDB dari ArcGIS berbentuk folder. Jadikan ZIP lalu unggah dengan tombol di atas, atau pilih foldernya langsung dari komputer.</p>
         <div class="aksi"><button class="sec" id="pilihDir">Pilih folder GDB</button></div>
         <input id="fileGeo" type="file" multiple hidden><input id="dirGeo" type="file" webkitdirectory hidden></div>
+      <div class="gs"><h2>Garis penyulang</h2><div id="garisInfo"></div></div>
       <div class="gs"><h2>Google Sheet</h2>
         <label>Tautan Google Sheet<input id="gsUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..."></label>
         <p class="err" id="gsErr" role="alert"></p>
@@ -80,6 +82,7 @@
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script src="core.js"></script>
 <script src="geo.js"></script>
+<script src="peta.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

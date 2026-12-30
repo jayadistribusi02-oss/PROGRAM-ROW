@@ -2,14 +2,14 @@
 const R = globalThis.ROW, F = R.F, $ = i => document.getElementById(i);
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hariIni = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const TB = Object.keys(F), STK = Object.keys(R.ST), PER = 50, KOL = ['tabel', 'ubah', 'putusan', 'atur'];
+const TG = [...Object.keys(F), 'garis'], DEF = { ...F, garis: R.GARIS }, TB = Object.keys(F), STK = Object.keys(R.ST), PER = 50, KOL = ['tabel', 'ubah', 'putusan', 'atur'];
 const LOKAL = !window.claude; // dibuka di luar Claude, misalnya GitHub Pages: data disimpan di browser ini
 const kosong = () => ({ tabel: new Map(), ubah: new Map(), putusan: new Map(), atur: new Map(), isi: new Map() });
 
 /* ---------- penyimpanan ----------
    tabel/{aset|temuan|realisasi}: gen aktif + jumlah potongan; isi/{tabel}-{gen}-{i}: baris hasil unggah
    ubah/{tabel}~{kunci}: tambah/ubah/hapus satu baris di atas hasil unggah; putusan/{kunci}; atur/umum */
-let db = null, dl = null, siap = false, docs = kosong(), asli = null, D = { aset: [], temuan: [], realisasi: [] }, V = [], cfg = { ...R.CFG }, galat = '';
+let db = null, dl = null, siap = false, docs = kosong(), asli = null, D = { aset: [], temuan: [], realisasi: [], garis: [] }, V = [], cfg = { ...R.CFG }, galat = '';
 const demo = () => asli !== null;
 const idb = (mode, fn) => new Promise((ok, no) => {
   const o = indexedDB.open('validasi-row', 1);
@@ -37,7 +37,7 @@ let muat = 0;
 async function ambilIsi() {
   if (!db || demo()) return;
   const id = ++muat, perlu = [];
-  for (const t of TB) { const m = metaOf(t); for (let i = 0; i < m.n; i++) if (!docs.isi.has(`${t}-${m.gen}-${i}`)) perlu.push(`${t}-${m.gen}-${i}`); }
+  for (const t of TG) { const m = metaOf(t); for (let i = 0; i < m.n; i++) if (!docs.isi.has(`${t}-${m.gen}-${i}`)) perlu.push(`${t}-${m.gen}-${i}`); }
   if (!perlu.length) return;
   const target = docs.isi;
   try {
@@ -51,14 +51,15 @@ async function ambilIsi() {
 const lengkap = t => { const m = metaOf(t); for (let i = 0; i < m.n; i++) if (!docs.isi.has(`${t}-${m.gen}-${i}`)) return false; return true; };
 function barisOf(t) {
   const m = metaOf(t), M = new Map();
-  for (let i = 0; i < m.n; i++) for (const r of docs.isi.get(`${t}-${m.gen}-${i}`)?.rows || []) M.set(R.nk(r[F[t].key]), r);
+  for (let i = 0; i < m.n; i++) for (const r of docs.isi.get(`${t}-${m.gen}-${i}`)?.rows || []) M.set(R.nk(r[DEF[t].key]), r);
   for (const u of docs.ubah.values()) if (u.t === t && u.gen === m.gen) u.row ? M.set(R.nk(u.k), u.row) : M.delete(R.nk(u.k));
   return [...M.values()];
 }
 let jadwal = 0;
 function hitung() { cancelAnimationFrame(jadwal); jadwal = requestAnimationFrame(hitungNow); }
 function hitungNow() {
-  for (const t of TB) D[t] = barisOf(t);
+  for (const t of TG) D[t] = barisOf(t);
+  siapkanGaris(); if (cam?.pas) cam = null;
   cfg = { ...R.CFG, ...(docs.atur.get('umum') || {}) };
   V = R.validate(D, cfg, new Map([...docs.putusan.values()].map(p => [p.key, p])), hariIni());
   gambar();
@@ -200,49 +201,93 @@ async function putus(p) {
 }
 
 /* ---------- peta ---------- */
-let cam = null, geser = null;
-const num = x => Number.isFinite(x?.lat) && Number.isFinite(x?.lng);
-const petaData = () => { const p = $('pPeny').value; return { A: D.aset.filter(a => num(a) && (!p || a.peny === p)), O: V.filter(o => !p || o.peny === p) }; };
-const proj = x => [x.lng * Math.cos(cam.la * Math.PI / 180) * 111195, -x.lat * 111195];
+let cam = null, geser = null, garis = [], tungguPeny = '', alasKini = 'biasa'; // cam: pusat dalam meter Web Mercator, k piksel per meter
+const num = x => Number.isFinite(x?.lat) && Number.isFinite(x?.lng), KMIN = .0008, KMAX = 5;
+const alas = ALAS.buat($('alas'), () => gambarPeta());
+try { alasKini = localStorage.getItem('row-alas') === 'satelit' ? 'satelit' : 'biasa'; } catch (e) {}
+const samaPeny = (a, b) => R.nk(a).replace(/^(FEEDER|PENYULANG) /, '') === R.nk(b).replace(/^(FEEDER|PENYULANG) /, '');
+let garisLama = new Map();
+function siapkanGaris() { // bentuk yang sudah diurai dipakai lagi selama barisnya sama
+  const P = [...new Set(D.garis.map(r => r.peny || ''))].sort(), M = new Map();
+  garis = D.garis.map(r => { const g = garisLama.get(r) || alas.siapkan(r, P.indexOf(r.peny || '')); M.set(r, g); return g; }); garisLama = M;
+}
+const petaData = () => { const p = $('pPeny').value, ok = x => !p || samaPeny(x, p); return { A: D.aset.filter(a => num(a) && ok(a.peny)), O: V.filter(o => ok(o.peny)), G: garis.filter(g => ok(g.peny)) }; };
+const proj = x => ALAS.ke(x.lat, x.lng);
 function muatPeta() {
-  const { A, O } = petaData(), P = [...A, ...O.flatMap(o => [o.t, ...o.R])].filter(num); if (!P.length) { cam = null; return; }
-  cam = { la: P[0].lat, x: 0, y: 0, k: 1 };
-  let a = 1 / 0, b = -1 / 0, c = 1 / 0, d = -1 / 0; for (const p of P) { const [x, y] = proj(p); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+  const { A, O, G } = petaData(); let a = 1 / 0, b = -1 / 0, c = 1 / 0, d = -1 / 0;
+  for (const p of [...A, ...O.flatMap(o => [o.t, ...o.R])].filter(num)) { const [x, y] = proj(p); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+  for (const { kotak: k } of G) { a = Math.min(a, k[0]); b = Math.max(b, k[2]); c = Math.min(c, k[1]); d = Math.max(d, k[3]); }
+  if (a > b) { const [x, y] = ALAS.ke(-2.56, 140.6); cam = { x, y, k: .02, pas: true }; return; }
   const W = $('peta').clientWidth || 800, H = $('peta').clientHeight || 500;
-  cam.x = (a + b) / 2; cam.y = (c + d) / 2; cam.k = Math.min((W - 70) / Math.max(60, b - a), (H - 70) / Math.max(60, d - c));
+  cam = { x: (a + b) / 2, y: (c + d) / 2, k: Math.max(KMIN, Math.min(2, (W - 70) / Math.max(60, b - a), (H - 70) / Math.max(60, d - c))), pas: true }; // pas: belum digeser, boleh disesuaikan lagi
 }
 function gambarPeta() {
   if ($('v-peta').hidden) return;
-  opsi($('pPeny'), [...new Set(V.map(o => o.peny).concat(D.aset.map(a => a.peny)))].sort().map(p => [p, p]), 'Semua');
+  const nama = new Map(); for (const p of [...V.map(o => o.peny), ...D.aset.map(a => a.peny), ...D.garis.map(g => g.peny)]) if (p) { const k = R.nk(p).replace(/^(FEEDER|PENYULANG) /, ''); if (!nama.has(k)) nama.set(k, p); }
+  if (gambarPeta.k !== [...nama.keys()].join('|')) { gambarPeta.k = [...nama.keys()].join('|'); opsi($('pPeny'), [...nama.values()].sort().map(p => [p, p]), 'Semua'); if (tungguPeny) { $('pPeny').value = tungguPeny; tungguPeny = ''; } }
+  const s = $('peta'), W = s.clientWidth, H = s.clientHeight; if (!W) return;
   if (!cam) muatPeta();
-  const s = $('peta'), W = s.clientWidth, H = s.clientHeight;
-  if (!cam) { s.innerHTML = `<text x="50%" y="50%" text-anchor="middle">Belum ada data dengan koordinat</text>`; $('legenda').innerHTML = ''; return; }
+  const mulaiG = performance.now(); $('alas').style.transform = s.style.transform = ''; gambarPeta.cam = { ...cam };
+  const p0 = $('pPeny').value; alas.gambar(cam, alasKini, garis, g => !p0 || samaPeny(g.peny, p0));
+  document.querySelectorAll('[data-alas]').forEach(b => b.setAttribute('aria-pressed', b.dataset.alas === alasKini)); $('kredit').textContent = ALAS.kredit(alasKini);
   const X = x => { const p = proj(x); return [+(W / 2 + (p[0] - cam.x) * cam.k).toFixed(1), +(H / 2 + (p[1] - cam.y) * cam.k).toFixed(1)]; }, inn = p => p[0] > -40 && p[1] > -40 && p[0] < W + 40 && p[1] < H + 40;
-  const { A, O } = petaData(), vis = A.map(a => [a, X(a)]).filter(x => inn(x[1])), nama = vis.length < 60 && cam.k > .55; let g = '', n = 0;
-  for (const [a, p] of vis.slice(0, 4000)) g += `<rect x="${p[0] - 4}" y="${p[1] - 4}" width="8" height="8" fill="var(--dim)"><title>${h(a.id)}</title></rect>` + (nama ? `<text x="${p[0]}" y="${p[1] - 9}" text-anchor="middle">${h(a.id)}</text>` : '');
+  const { A, O } = petaData(), vis = A.map(a => [a, X(a)]).filter(x => inn(x[1])), tulis = vis.length < 60 && cam.k > .55; let g = '', n = 0;
+  for (const [a, p] of vis.slice(0, 4000)) g += `<rect x="${p[0] - 4}" y="${p[1] - 4}" width="8" height="8" fill="#10211c" stroke="#fff"><title>${h(a.id)}</title></rect>` + (tulis ? `<text x="${p[0]}" y="${p[1] - 9}" text-anchor="middle">${h(a.id)}</text>` : '');
   for (const o of O) {
     const m = num(o.t) ? o.t : o.R.find(num); if (!m) continue;
     const p = X(m); if (!inn(p) || n++ > 3000) continue;
-    if (num(o.t) && num(o.aset)) { const q = X(o.aset); g += `<path d="M${q}L${p}" stroke="var(--dim)"/>`; }
+    if (num(o.t) && num(o.aset)) { const q = X(o.aset); g += `<path d="M${q}L${p}" stroke="${alasKini === 'satelit' ? '#fff' : 'var(--ink)'}"/>`; }
     if (num(o.t)) for (const r of o.R) if (num(r) && R.dist(o.t, r) > cfg.tolPohon) { const q = X(r); g += `<path d="M${p}L${q}" stroke="var(--tidak)" stroke-width="2" stroke-dasharray="5 4"/><path d="M${q[0] - 5} ${q[1] - 5}l10 10m0-10l-10 10" stroke="var(--tidak)" stroke-width="3"/>`; }
-    g += `<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="var(--${o.st})" stroke="var(--bg)" stroke-width="2" data-key="${h(o.key)}"><title>${h(o.no)}: ${R.ST[o.st]}</title></circle>`;
+    g += `<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="var(--${o.st})" stroke="#fff" stroke-width="2" data-key="${h(o.key)}"><title>${h(o.no)}: ${R.ST[o.st]}</title></circle>`;
   }
   s.innerHTML = g;
-  $('legenda').innerHTML = `<span><i class="dot" style="background:var(--dim);border-radius:0"></i>Aset</span>` + STK.map(k => `<span><i class="dot s-${k}"></i>${R.ST[k]}</span>`).join('') + (vis.length > 4000 || n > 3000 ? '<span>Sebagian titik disembunyikan, perbesar atau pilih penyulang</span>' : '');
+  const [la, ln] = ALAS.dari(cam.x, cam.y), z = Math.max(3, Math.min(21, Math.log2(cam.k * 2 * 20037508.34 / 256))).toFixed(0);
+  $('petaKet').innerHTML = `${garis.length ? 'Warna garis membedakan penyulang. Garis putus-putus adalah kabel, garis abu-abu tidak beroperasi. Ketuk garis atau titik untuk rincian.' : 'Belum ada garis penyulang. Unggah KML, KMZ, atau GDB berisi garis di tab Data.'}${alasKini === 'satelit' && !LOKAL ? ` Citra di sini beresolusi 10 meter, cukup untuk melihat tutupan hutan dan permukiman. <a href="https://www.google.com/maps/@?api=1&amp;map_action=map&amp;center=${la.toFixed(6)},${ln.toFixed(6)}&amp;zoom=${z}&amp;basemap=satellite" target="_blank" rel="noopener">Buka lokasi ini di satelit Google</a> untuk melihat pohon lebih dekat.` : ''}`;
+  requestAnimationFrame(() => requestAnimationFrame(() => { gambarPeta.ms = performance.now() - mulaiG - 17; })); // termasuk waktu gambar di layar
+  $('legenda').innerHTML = A.length || O.length ? `<span><i class="dot" style="background:#10211c;border-radius:0"></i>Aset</span>` + STK.map(k => `<span><i class="dot s-${k}"></i>${R.ST[k]}</span>`).join('') + (vis.length > 4000 || n > 3000 ? '<span>Sebagian titik disembunyikan, perbesar atau pilih penyulang</span>' : '') : '';
 }
-const zoom = f => { if (cam) { cam.k *= f; gambarPeta(); } };
-$('zIn').onclick = () => zoom(1.6); $('zOut').onclick = () => zoom(1 / 1.6); $('zAll').onclick = () => { cam = null; gambarPeta(); };
+function rincianGaris({ r }) {
+  const [la, ln] = ALAS.urai(r.g[0], 1e6)[0];
+  buka(r.nama || r.id, `<table class="band3"><tbody>${[...DEF.garis.cols.map(c => [c.l, h(r[c.k])]), ['Panjang di peta', r.m >= 1000 ? R.nf(r.m / 1000, 2) + ' km' : r.m + ' m'], ['Titik awal', koor({ lat: la, lng: ln })]].filter(x => x[1]).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>${r.peny ? `<div class="aksi"><button data-hanya="${h(r.peny)}">Tampilkan penyulang ini saja</button></div>` : ''}`);
+}
+$('dlg').addEventListener('click', e => { const b = e.target.closest('[data-hanya]'); if (b) { $('pPeny').value = [...$('pPeny').options].find(o => samaPeny(o.value, b.dataset.hanya))?.value || ''; cam = null; tutup(); gambarPeta(); } });
+function pilihAlas(m) { alasKini = m; if (cam) cam.k = Math.min(cam.k, kMaks()); try { localStorage.setItem('row-alas', m); } catch (e) {} gambarPeta(); }
+const kMaks = () => alasKini === 'satelit' && !LOKAL ? 1.2 : KMAX; // citra 10 meter tidak berguna diperbesar lebih jauh
+let rafPeta = 0; let tPeta = 0;
+const nanti = () => { cancelAnimationFrame(rafPeta); rafPeta = requestAnimationFrame(() => { // bila satu gambar penuh berat, geser gambar lama dulu lalu gambar ulang saat gerakan berhenti
+  const c = gambarPeta.cam; if (!c || !(gambarPeta.ms > 30)) { gambarPeta(); return; }
+  for (const i of ['alas', 'peta']) $(i).style.transform = `translate(${(c.x - cam.x) * cam.k}px,${(c.y - cam.y) * cam.k}px) scale(${cam.k / c.k})`;
+  clearTimeout(tPeta); tPeta = setTimeout(gambarPeta, 110);
+}); };
+function zoom(f, sx, sy) { // titik di bawah kursor tetap di tempatnya
+  if (!cam) return; const W = $('peta').clientWidth, H = $('peta').clientHeight, k = Math.max(KMIN, Math.min(kMaks(), cam.k * f)); cam.pas = false; sx ??= W / 2; sy ??= H / 2;
+  cam.x += (sx - W / 2) * (1 / cam.k - 1 / k); cam.y += (sy - H / 2) * (1 / cam.k - 1 / k); cam.k = k; nanti();
+}
+$('zIn').onclick = () => zoom(1.8); $('zOut').onclick = () => zoom(1 / 1.8); $('zAll').onclick = () => { $('pPeny').value = ''; cam = null; gambarPeta(); };
 $('pPeny').onchange = () => { cam = null; gambarPeta(); };
-$('peta').addEventListener('pointerdown', e => { if (cam) geser = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, m: 0, k: e.target.dataset?.key }; });
-addEventListener('pointermove', e => { if (!geser) return; const dx = e.clientX - geser.x, dy = e.clientY - geser.y; geser.m = Math.max(geser.m, Math.hypot(dx, dy)); if (geser.m > 5) { cam.x = geser.cx - dx / cam.k; cam.y = geser.cy - dy / cam.k; requestAnimationFrame(gambarPeta); } });
-addEventListener('pointerup', () => { const g = geser; geser = null; if (g && g.m <= 5 && g.k) rincian(g.k); });
-addEventListener('pointercancel', () => { geser = null; });
-let lebar = 0; const ro = new ResizeObserver(() => { const w = $('peta').clientWidth; if (w && w !== lebar) { lebar = w; cam = null; gambarPeta(); } }); ro.observe($('peta'));
+const jari = new Map(), diPeta = e => { const b = $('peta').parentElement.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+$('peta').addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-Math.max(-120, Math.min(120, e.deltaMode ? e.deltaY * 30 : e.deltaY)) * .003), ...diPeta(e)); }, { passive: false });
+$('peta').addEventListener('pointerdown', e => { if (!cam || e.button) return; jari.set(e.pointerId, diPeta(e)); geser = { m: jari.size > 1 ? 99 : 0, k: e.target.dataset?.key }; });
+addEventListener('pointermove', e => {
+  const a = jari.get(e.pointerId); if (!a || !cam) return; const b = diPeta(e);
+  if (jari.size === 2) { const c = [...jari].find(j => j[0] !== e.pointerId)[1], d0 = Math.hypot(a[0] - c[0], a[1] - c[1]), d1 = Math.hypot(b[0] - c[0], b[1] - c[1]); cam.x -= (b[0] - a[0]) / 2 / cam.k; cam.y -= (b[1] - a[1]) / 2 / cam.k; if (d0 > 5) zoom(d1 / d0, (b[0] + c[0]) / 2, (b[1] + c[1]) / 2); jari.set(e.pointerId, b); return; }
+  geser.m += Math.hypot(b[0] - a[0], b[1] - a[1]); if (geser.m > 5) { cam.pas = false; cam.x -= (b[0] - a[0]) / cam.k; cam.y -= (b[1] - a[1]) / cam.k; nanti(); } jari.set(e.pointerId, b);
+});
+addEventListener('pointerup', e => { const a = jari.get(e.pointerId); if (!a) return; jari.delete(e.pointerId); const g = geser; if (jari.size || !g || g.m > 5) return; if (g.k) rincian(g.k); else { const r = alas.kena(cam, ...a, petaData().G); if (r) rincianGaris(r); } });
+addEventListener('pointercancel', e => { jari.delete(e.pointerId); });
+let lebar = 0; const ro = new ResizeObserver(() => { const w = $('peta').clientWidth; if (w && w !== lebar) { lebar = w; if (cam?.pas) cam = null; gambarPeta(); } }); ro.observe($('peta'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => nanti());
+const mo = new MutationObserver(() => nanti()); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 /* ---------- data ---------- */
 const tampil = (c, v) => v === undefined ? '' : c.type === 'date' ? R.tglId(v) : c.type === 'pos' ? R.nf(v, 2) : String(v);
+function gambarInfoGaris() {
+  const m = metaOf('garis'), L = D.garis, P = new Set(L.map(r => r.peny).filter(Boolean));
+  $('garisInfo').innerHTML = (L.length ? `<p style="margin:0"><b>${R.nf(L.length)} segmen, ${P.size} penyulang, ${R.nf(L.reduce((a, r) => a + r.m, 0) / 1000, 0)} km</b></p><p class="dim">Diperbarui ${h(m.at)} dari ${h(m.file)}</p>` : '<p class="dim">Belum ada garis. Unggah KML, KMZ, atau GDB yang berisi garis jaringan, lalu garisnya tampil di tab Peta.</p>')
+    + `<div class="aksi"><button data-geo="garis">Perbarui garis penyulang</button>${L.length ? '<a class="btn sec" href="#peta">Lihat di peta</a>' : ''}${m.prev?.n ? '<button class="sec" data-balik="garis">Kembalikan garis sebelumnya</button>' : ''}${L.length ? '<button class="bad" data-hapustanya="garis">Hapus garis</button>' : ''}</div>`;
+}
 function gambarData() {
-  gambarSheet();
+  gambarSheet(); gambarInfoGaris();
   $('unduhTpl').hidden = !dl; $('unduhData').hidden = !dl || !TB.some(t => D[t].length);
   $('tabel3').innerHTML = TB.map(t => `<button data-tab="${t}" aria-pressed="${t === tab}"><b>${R.nf(D[t].length)}</b>${F[t].nama}<br><small>${metaOf(t).at ? 'Diunggah ' + h(metaOf(t).at) : 'Belum ada unggahan'}</small></button>`).join('');
   $('namaTab').textContent = F[tab].nama.toLowerCase();
@@ -310,20 +355,21 @@ async function bacaPeta(files, sasaran, H, salah) {
   const B = []; for (const f of files) { try { B.push({ nama: f.webkitRelativePath || f.jalur || f.name, buf: await f.arrayBuffer() }); } catch (e) { salah.push(`${f.name}: file tidak bisa dibaca`); } }
   const { lapis: L, salah: s } = await GEO.baca(B); salah.push(...s); $('toast').hidden = true;
   if (!L.length) { pratinjau(H, salah); return; }
-  const cocok = L.some(x => x.tebakan === sasaran);
+  let cocok = L.some(x => x.tebakan === sasaran);
+  if (sasaran === 'aset' && !cocok && L.every(x => x.tebakan === 'garis')) { sasaran = 'garis'; cocok = true; } // file taging aset berisi garis
   L.forEach(x => { x.t = !sasaran ? x.tebakan : L.length === 1 ? sasaran : cocok && x.tebakan === sasaran ? sasaran : ''; x.peta = x.t ? R.petaAwal(x.t, x.kolom, GEO.LAT, GEO.LNG) : {}; });
   lapis = { L, H, salah, sasaran }; gambarLapis();
 }
 function pilihanKolom(x, c, i) {
-  const v = x.peta[c.k] || '', key = c.k === F[x.t].key, op = (a, b) => `<option value="${h(a)}" ${a === v || a === 't:' && v.startsWith('t:') ? 'selected' : ''}>${h(b)}</option>`;
+  const v = x.peta[c.k] || '', key = c.k === DEF[x.t].key, op = (a, b) => `<option value="${h(a)}" ${a === v || a === 't:' && v.startsWith('t:') ? 'selected' : ''}>${h(b)}</option>`;
   const contoh = v.startsWith('c:') ? x.baris.map(b => b[v.slice(2)]).find(y => y !== undefined && String(y).trim() !== '') : undefined;
-  return `<label>${h(c.l)}${c.req === 2 ? ' (wajib)' : ''}<select data-kol="${c.k}" data-i="${i}">${op('', 'Tidak diambil')}${key && x.kolom.includes(GEO.LAT) ? op('a:koor', 'Buat nomor dari koordinat') : ''}${c.k === 'aset' && x.t !== 'aset' && x.kolom.includes(GEO.LAT) ? op('a:aset', 'Aset terdekat') : ''}${key ? '' : op('t:', 'Isi sama untuk semua')}<optgroup label="Kolom di file">${x.kolom.map(k => op('c:' + k, k)).join('')}</optgroup></select>${v.startsWith('t:') ? (c.list ? `<select data-tetap="${c.k}" data-i="${i}" aria-label="Isi ${h(c.l)}"><option value="">Pilih</option>${c.list.map(y => `<option ${v.slice(2) === y ? 'selected' : ''}>${y}</option>`).join('')}</select>` : `<input data-tetap="${c.k}" data-i="${i}" ${c.type === 'date' ? 'type="date"' : ''} value="${h(v.slice(2))}" aria-label="Isi ${h(c.l)}">`) : contoh !== undefined ? `<span class="kecil">Contoh: ${h(String(contoh).slice(0, 60))}</span>` : ''}</label>`;
+  return `<label>${h(c.l)}${c.req === 2 ? ' (wajib)' : ''}<select data-kol="${c.k}" data-i="${i}">${op('', 'Tidak diambil')}${key && x.t !== 'garis' && x.kolom.includes(GEO.LAT) ? op('a:koor', 'Buat nomor dari koordinat') : ''}${c.k === 'aset' && x.t !== 'aset' && x.kolom.includes(GEO.LAT) ? op('a:aset', 'Aset terdekat') : ''}${key ? '' : op('t:', 'Isi sama untuk semua')}<optgroup label="Kolom di file">${x.kolom.map(k => op('c:' + k, k)).join('')}</optgroup></select>${v.startsWith('t:') ? (c.list ? `<select data-tetap="${c.k}" data-i="${i}" aria-label="Isi ${h(c.l)}"><option value="">Pilih</option>${c.list.map(y => `<option ${v.slice(2) === y ? 'selected' : ''}>${y}</option>`).join('')}</select>` : `<input data-tetap="${c.k}" data-i="${i}" ${c.type === 'date' ? 'type="date"' : ''} value="${h(v.slice(2))}" aria-label="Isi ${h(c.l)}">`) : contoh !== undefined ? `<span class="kecil">Contoh: ${h(String(contoh).slice(0, 60))}</span>` : ''}</label>`;
 }
 function gambarLapis() {
   const { L, salah } = lapis;
   buka('Cocokkan kolom file peta', `${salah.map(s => `<p class="err">${h(s)}</p>`).join('')}<p class="dim">Periksa tujuan dan kolom tiap lapisan. Data lama dengan nomor yang sama dilengkapi, dan isian kosong di file tidak menghapus data lama.</p>
-  ${L.map((x, i) => `<section class="lapis"><h3>${h(x.nama)}</h3><p class="dim">${R.nf(x.baris.length)} objek. ${x.catatan.map(h).join(' ')}</p><label>Masukkan ke<select data-tuju="${i}"><option value="">Lewati lapisan ini</option>${TB.map(t => `<option value="${t}" ${x.t === t ? 'selected' : ''}>${F[t].judul}</option>`).join('')}</select></label>
-  ${x.t ? `<div class="grid">${F[x.t].cols.filter(c => c.req || x.peta[c.k]).map(c => pilihanKolom(x, c, i)).join('')}</div>${(s => s.length ? `<details ${x.buka ? 'open' : ''} data-lain="${i}"><summary>${s.length} kolom opsional lain</summary><div class="grid">${s.map(c => pilihanKolom(x, c, i)).join('')}</div></details>` : '')(F[x.t].cols.filter(c => !c.req && !x.peta[c.k]))}` : ''}</section>`).join('')}
+  ${L.map((x, i) => `<section class="lapis"><h3>${h(x.nama)}</h3><p class="dim">${R.nf(x.baris.length)} objek. ${x.catatan.map(h).join(' ')}</p><label>Masukkan ke<select data-tuju="${i}"><option value="">Lewati lapisan ini</option>${TG.filter(t => t !== 'garis' || x.garis).map(t => `<option value="${t}" ${x.t === t ? 'selected' : ''}>${DEF[t].judul}</option>`).join('')}</select></label>
+  ${x.t ? `<div class="grid">${DEF[x.t].cols.filter(c => c.req || x.peta[c.k]).map(c => pilihanKolom(x, c, i)).join('')}</div>${(s => s.length ? `<details ${x.buka ? 'open' : ''} data-lain="${i}"><summary>${s.length} kolom opsional lain</summary><div class="grid">${s.map(c => pilihanKolom(x, c, i)).join('')}</div></details>` : '')(DEF[x.t].cols.filter(c => !c.req && !x.peta[c.k]))}` : ''}</section>`).join('')}
   <p class="err" id="lErr" role="alert"></p><div class="aksi"><button data-periksa>Periksa data</button><button class="sec" data-tutup>Batal</button></div>`);
   layar = { impor: true };
 }
@@ -338,14 +384,14 @@ $('dlg').addEventListener('change', e => {
 async function periksaPeta(tombol) {
   const L = lapis.L.filter(x => x.t);
   if (!L.length && !lapis.H.length) { $('lErr').textContent = 'Pilih tujuan untuk paling sedikit satu lapisan.'; return; }
-  for (const x of L) { const c = F[x.t].cols[0]; if (!x.peta[c.k]) { $('lErr').textContent = `Pilih kolom untuk ${c.l} pada ${x.nama}.`; return; } }
+  for (const x of L) { const c = DEF[x.t].cols[0]; if (x.t !== 'garis' && !x.peta[c.k]) { $('lErr').textContent = `Pilih kolom untuk ${c.l} pada ${x.nama}.`; return; } }
   tombol.disabled = true; tombol.textContent = 'Memeriksa…';
-  if (!TB.every(lengkap)) await ambilIsi();
+  if (!TG.every(lengkap)) await ambilIsi();
   await new Promise(r => setTimeout(r, 30));
-  if (!TB.every(lengkap)) { $('lErr').textContent = 'Data lama belum termuat seluruhnya. Periksa koneksi lalu coba lagi.'; tombol.disabled = false; tombol.textContent = 'Periksa data'; return; }
-  const kini = Object.fromEntries(TB.map(t => { const M = new Map(barisOf(t).map(r => [R.nk(r[F[t].key]), r])); lapis.H.filter(p => p.t === t && !p.gagal).forEach(p => p.rows.forEach(r => M.set(R.nk(r[F[t].key]), r))); return [t, [...M.values()]]; }));
+  if (!TG.every(lengkap)) { $('lErr').textContent = 'Data lama belum termuat seluruhnya. Periksa koneksi lalu coba lagi.'; tombol.disabled = false; tombol.textContent = 'Periksa data'; return; }
+  const kini = Object.fromEntries(TG.map(t => { const M = new Map(barisOf(t).map(r => [R.nk(r[DEF[t].key]), r])); lapis.H.filter(p => p.t === t && !p.gagal).forEach(p => p.rows.forEach(r => M.set(R.nk(r[DEF[t].key]), r))); return [t, [...M.values()]]; }));
   const H = [...lapis.H];
-  for (const t of TB) for (const x of L) if (x.t === t) { const p = R.dariPeta(t, x.baris, x.peta, kini[t], kini.aset, cfg); kini[t] = p.semua; delete p.semua; H.push({ ...p, file: x.nama, geo: true }); }
+  for (const t of TG) for (const x of L) if (x.t === t) { const p = R.dariPeta(t, x.baris, x.peta, kini[t], kini.aset, cfg); kini[t] = p.semua; delete p.semua; H.push({ ...p, file: x.nama, geo: true }); }
   pratinjau(H, lapis.salah);
 }
 async function berkasTarik(dt) { // folder .gdb yang ditarik langsung ke halaman
@@ -361,16 +407,16 @@ async function berkasTarik(dt) { // folder .gdb yang ditarik langsung ke halaman
 const dalamFolder = L => L.filter(f => berkasPeta(f) || /\.(xlsx|xlsm|csv)$/i.test(f.name));
 let impor = [];
 function pratinjau(H, salah) {
-  impor = TB.map(t => { // gabungkan sheet yang sama dari beberapa file
+  impor = TG.map(t => { // gabungkan sheet yang sama dari beberapa file
     const P = H.filter(x => x.t === t && !x.gagal); if (!P.length) return null;
-    const M = new Map(); P.forEach(p => p.rows.forEach(r => M.set(R.nk(r[F[t].key]), r)));
+    const M = new Map(); P.forEach(p => p.rows.forEach(r => M.set(R.nk(r[DEF[t].key]), r)));
     return { t, rows: [...M.values()], P };
   }).filter(Boolean);
   const daft = (j, L) => L.length ? `<details><summary>${L.length} ${j}</summary><ul>${L.slice(0, 100).map(x => `<li>${H.some(y => y.geo) ? 'Objek' : 'Baris'} ${x.baris}${x.key ? ` (${h(x.key)})` : ''}: ${h(x.sebab)}</li>`).join('')}${L.length > 100 ? `<li>dan ${L.length - 100} lainnya</li>` : ''}</ul></details>` : '';
   const isi = impor.map(x => {
-    const lama = new Set(D[x.t].map(r => R.nk(r[F[x.t].key]))), sama = x.rows.filter(r => lama.has(R.nk(r[F[x.t].key]))).length, g = k => x.P.flatMap(p => p[k]);
+    const lama = new Set(D[x.t].map(r => R.nk(r[DEF[x.t].key]))), sama = x.rows.filter(r => lama.has(R.nk(r[DEF[x.t].key]))).length, g = k => x.P.flatMap(p => p[k]);
     const kr = [...new Set(g('kurang'))];
-    return `<h3>${F[x.t].judul}</h3><p style="margin:0 0 6px"><b>${R.nf(x.rows.length)} baris siap disimpan</b>: ${R.nf(x.rows.length - sama)} baru, ${R.nf(sama)} memperbarui nomor yang sudah ada${(n => n ? `, ${R.nf(n)} lainnya sudah sama` : '')(x.P.reduce((a, p) => a + (p.sama || 0), 0))}.</p>${kr.length ? `<p class="err">Kolom tidak ditemukan: ${kr.map(h).join(', ')}</p>` : ''}${daft('baris ditolak', g('tolak'))}${daft(x.P.some(p => p.geo) ? 'catatan isian' : 'isian dikosongkan karena tidak valid', g('warn'))}${daft('nomor ganda', g('ganda'))}`;
+    return `<h3>${DEF[x.t].judul}</h3><p style="margin:0 0 6px"><b>${R.nf(x.rows.length)} baris siap disimpan</b>: ${R.nf(x.rows.length - sama)} baru, ${R.nf(sama)} memperbarui nomor yang sudah ada${(n => n ? `, ${R.nf(n)} lainnya sudah sama` : '')(x.P.reduce((a, p) => a + (p.sama || 0), 0))}.</p>${kr.length ? `<p class="err">Kolom tidak ditemukan: ${kr.map(h).join(', ')}</p>` : ''}${daft('baris ditolak', g('tolak'))}${daft(x.P.some(p => p.geo) ? 'catatan isian' : 'isian dikosongkan karena tidak valid', g('warn'))}${daft('nomor ganda', g('ganda'))}`;
   }).join('');
   const bisa = impor.some(x => x.rows.length), geo = H.some(x => x.geo), ulang = geo ? '<button class="sec" data-ulang>Ubah kolom</button>' : '';
   buka('Periksa hasil unggahan', `${[...salah, ...H.filter(x => x.gagal).map(x => `Sheet ${x.sheet}: ${x.gagal}`)].map(s => `<p class="err">${h(s)}</p>`).join('')}${isi}${bisa && geo ? `<p class="dim" style="margin-top:16px">Data lama yang tidak ada di file tetap disimpan. Pembaruan ini bisa dikembalikan satu langkah di tab Data.</p><p class="err" id="iErr" role="alert"></p><div class="aksi"><button data-simpan="gabung">Simpan pembaruan</button>${ulang}</div>` : bisa ? `<h3>Cara menyimpan</h3><p class="dim">Gabungkan mempertahankan data lama yang tidak ada di file. Ganti menghapus data lama pada tabel yang diunggah. Keduanya bisa dikembalikan satu langkah di tab Data.</p><p class="err" id="iErr" role="alert"></p><div class="aksi"><button data-simpan="gabung">Gabungkan</button><button class="sec" data-simpan="ganti">Ganti data lama</button></div>` : `<p>${impor.some(x => x.P.some(p => p.sama)) ? 'Tidak ada perubahan yang perlu disimpan.' : 'Tidak ada baris yang bisa disimpan.'}</p><div class="aksi">${ulang}</div>`}`);
@@ -393,12 +439,12 @@ async function simpanImpor(cara, tombol) {
   try {
     for (const x of impor) if (x.rows.length) {
       if (!lengkap(x.t)) { await ambilIsi(); if (!lengkap(x.t)) throw {}; }
-      const M = new Map(cara === 'gabung' ? barisOf(x.t).map(r => [R.nk(r[F[x.t].key]), r]) : []);
-      x.rows.forEach(r => M.set(R.nk(r[F[x.t].key]), r));
+      const M = new Map(cara === 'gabung' ? barisOf(x.t).map(r => [R.nk(r[DEF[x.t].key]), r]) : []);
+      x.rows.forEach(r => M.set(R.nk(r[DEF[x.t].key]), r));
       await tulisTabel(x.t, [...M.values()], x.P.map(p => p.file).join(', ').slice(0, 200));
     }
-    const s = impor.filter(x => x.rows.length).map(x => `${x.rows.length} ${F[x.t].nama.toLowerCase()}`).join(', ');
-    tutup(); toast(`Tersimpan: ${s}`, 'Lihat hasil', () => { location.hash = 'hasil'; });
+    const s = impor.filter(x => x.rows.length).map(x => `${x.rows.length} ${DEF[x.t].nama.toLowerCase()}`).join(', ');
+    cam = null; tutup(); toast(`Tersimpan: ${s}`, 'Lihat hasil', () => { location.hash = impor.every(x => x.t === 'garis') ? 'peta' : 'hasil'; });
   } catch (e) { $('iErr').textContent = pesan(e); document.querySelectorAll('[data-simpan]').forEach(b => { b.disabled = false; b.textContent = b.dataset.simpan === 'gabung' ? impor.some(x => x.P.some(p => p.geo)) ? 'Simpan pembaruan' : 'Gabungkan' : 'Ganti data lama'; }); }
 }
 /* ---------- Google Sheet ---------- */
@@ -492,6 +538,7 @@ document.addEventListener('click', e => {
   else if (x = c('tr[data-key]')) rincian(x.dataset.key);
   else if (x = c('[data-hal]')) { hal += +x.dataset.hal; gambarDaftar(); $('daftar').scrollIntoView(); }
   else if (x = c('[data-hald]')) { halD += +x.dataset.hald; gambarData(); }
+  else if (x = c('[data-alas]')) pilihAlas(x.dataset.alas);
   else if (c('[data-reset]')) { ['cari', 'fSt', 'fPeny', 'fTind'].forEach(i => { $(i).value = ''; }); gambarDaftar(); }
   else if (c('[data-contoh]')) mulaiContoh();
   else if (c('#keluarDemo')) { docs = asli; asli = null; cam = null; aturKotor = false; hitung(); ambilIsi(); }
@@ -506,8 +553,8 @@ document.addEventListener('click', e => {
   else if (c('[data-ulang]')) gambarLapis();
   else if (x = c('[data-simpan]')) simpanImpor(x.dataset.simpan, x);
   else if (c('#hapusBaris')) hapusBaris();
-  else if (c('#balik')) { const t = tab, m = metaOf(t), { prev, ...now } = m; put('tabel/' + t, { ...prev, prev: now }).then(() => { ambilIsi(); toast(`Data ${F[t].nama.toLowerCase()} dikembalikan`); }).catch(er => toast(pesan(er))); }
-  else if (c('#hapusSemua')) { const t = tab; buka(`Hapus semua ${F[t].nama.toLowerCase()}?`, `<p>${D[t].length} baris akan dikosongkan. Selama belum ada unggahan baru, data bisa dikembalikan dari tab Data.</p><div class="aksi"><button class="bad" data-hapus="${t}">Hapus semua</button><button class="sec" data-tutup>Batal</button></div>`); }
+  else if (x = c('#balik,[data-balik]')) { const t = x.dataset.balik || tab, m = metaOf(t), { prev, ...now } = m; put('tabel/' + t, { ...prev, prev: now }).then(() => { ambilIsi(); toast(`${DEF[t].nama.toLowerCase()} dikembalikan`); }).catch(er => toast(pesan(er))); }
+  else if (x = c('#hapusSemua,[data-hapustanya]')) { const t = x.dataset.hapustanya || tab; buka(`Hapus semua ${DEF[t].nama.toLowerCase()}?`, `<p>${D[t].length} baris akan dikosongkan. Selama belum ada unggahan baru, data bisa dikembalikan dari tab Data.</p><div class="aksi"><button class="bad" data-hapus="${t}">Hapus semua</button><button class="sec" data-tutup>Batal</button></div>`); }
   else if (x = c('[data-hapus]')) { x.disabled = true; tulisTabel(x.dataset.hapus, [], '').then(() => { tutup(); toast('Data dikosongkan'); }).catch(er => { tutup(); toast(pesan(er)); }); }
   else if (c('#aAwal')) { cfg = { ...R.CFG }; aturKotor = false; gambarAturan(); aturKotor = true; $('aErr').textContent = 'Nilai awal terisi. Tekan Simpan aturan untuk memakainya.'; }
 });
@@ -517,12 +564,12 @@ document.addEventListener('paste', e => { if (e.target.id !== 'f_lat') return; c
 
 /* ---------- mulai ---------- */
 let pulih = null;
-const cuplik = () => ({ contoh: demo(), tab, f: ['cari', 'fSt', 'fPeny', 'fTind', 'cariD'].map(i => [i, $(i).value]), form: layar.form ? { t: layar.form, no: layar.no, v: isiForm() } : null, rinci: layar.rinci ? { k: layar.rinci, nama: $('vNama')?.value || '', cat: $('vCat')?.value || '' } : null });
+const cuplik = () => ({ contoh: demo(), tab, peta: cam && { cam, p: $('pPeny').value }, f: ['cari', 'fSt', 'fPeny', 'fTind', 'cariD'].map(i => [i, $(i).value]), form: layar.form ? { t: layar.form, no: layar.no, v: isiForm() } : null, rinci: layar.rinci ? { k: layar.rinci, nama: $('vNama')?.value || '', cat: $('vCat')?.value || '' } : null });
 window.claude?.hot?.snapshot?.(cuplik);
 function pulihkan() {
   if (!pulih) return; const p = pulih; pulih = null;
   if (p.contoh) { mulaiContoh(); hitungNow(); }
-  tab = p.tab || 'aset'; p.f?.forEach(([i, v]) => { $(i).value = v; }); gambar();
+  tab = p.tab || 'aset'; if (p.peta) { cam = p.peta.cam; tungguPeny = p.peta.p; } p.f?.forEach(([i, v]) => { $(i).value = v; }); gambar();
   if (p.form) formulir(p.form.t, p.form.no ? { [F[p.form.t].key]: p.form.no } : null, !p.form.no, p.form.v); else if (p.rinci) rincian(p.rinci.k, p.rinci);
 }
 async function mulai(data) {
