@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Validasi ROW pohon</title>
+<meta name="claude:search" content="Aplikasi untuk memvalidasi pekerjaan ROW tebang dan pangkas pohon di jaringan listrik. Data aset, temuan pohon, dan realisasi diunggah dari Excel, diambil dari Google Sheet, atau diisi lewat formulir, lalu dicocokkan otomatis menurut ID aset, koordinat, tanggal, tindakan, jumlah, jarak aman, dan foto. Menampilkan hasil per penyulang, peta titik, keputusan verifikator, dan laporan Excel. Tampilan hijau tua dan putih.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band">
+  <div class="top">
+    <h1>Validasi ROW pohon</h1>
+    <button id="unduhLap" class="lite">Unduh laporan Excel</button>
+  </div>
+  <nav aria-label="Bagian">
+    <a href="#hasil">Hasil</a><a href="#peta">Peta</a><a href="#data">Data</a><a href="#aturan">Aturan</a>
+  </nav>
+</header>
+<div id="info" class="band note" role="status" hidden></div>
+<main>
+  <section id="v-hasil">
+    <div class="band hero">
+      <div id="ring"></div>
+    </div>
+    <div class="band" id="hasilIsi">
+      <div id="penyBox"></div>
+      <div class="saring">
+        <label>Cari<input id="cari" type="search" placeholder="Nomor, ID aset, jenis pohon"></label>
+        <label>Hasil<select id="fSt"></select></label>
+        <label>Penyulang<select id="fPeny"></select></label>
+        <label>Tindakan<select id="fTind"><option value="">Semua</option><option>Tebang</option><option>Pangkas</option></select></label>
+      </div>
+      <div id="daftar"></div>
+    </div>
+  </section>
+  <section id="v-peta" hidden>
+    <div class="band">
+      <div class="saring">
+        <label>Penyulang<select id="pPeny"></select></label>
+        <div class="zoom"><button id="zIn" aria-label="Perbesar">+</button><button id="zOut" aria-label="Perkecil">−</button><button id="zAll">Tampilkan semua</button></div>
+      </div>
+      <p class="dim" id="petaKet">Skema posisi dari koordinat, tanpa gambar jalan. Garis abu-abu menghubungkan temuan ke aset, garis merah menghubungkan realisasi yang melewati batas jarak. Geser untuk berpindah, ketuk titik untuk rincian.</p>
+      <svg id="peta" role="img" aria-label="Peta skema aset, temuan, dan realisasi"></svg>
+      <div id="legenda" class="leg"></div>
+    </div>
+  </section>
+  <section id="v-data" hidden>
+    <div class="band">
+      <label class="drop" id="drop"><strong>Unggah file Excel atau CSV</strong><span>Satu file boleh berisi sheet Aset, Temuan, dan Realisasi sekaligus. Ketuk untuk memilih, atau tarik file ke sini.</span><input id="file" type="file" accept=".xlsx,.xlsm,.csv,.txt" multiple></label>
+      <div class="aksi"><button id="unduhTpl">Unduh template kosong</button><button id="unduhData" class="sec">Unduh semua data</button></div>
+      <div class="gs"><h2>Google Sheet</h2>
+        <label>Tautan Google Sheet<input id="gsUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..."></label>
+        <p class="err" id="gsErr" role="alert"></p>
+        <div class="aksi"><button id="gsAmbil">Ambil data dari sheet</button><a class="btn sec" id="gsBuka" target="_blank" rel="noopener" hidden>Buka Google Sheet</a></div>
+        <p class="dim" id="gsKet"></p></div>
+      <div id="tabel3" class="tiga"></div>
+      <div class="saring"><label>Cari di <span id="namaTab"></span><input id="cariD" type="search"></label><button id="tambah">Tambah baris</button></div>
+      <div id="baris"></div>
+    </div>
+  </section>
+  <section id="v-aturan" hidden>
+    <div class="band">
+      <h2>Batas yang dipakai untuk validasi</h2>
+      <p class="dim">Angka awal adalah nilai bawaan aplikasi. Sesuaikan dengan ketentuan unit Anda sebelum hasilnya dipakai. Perubahan langsung menghitung ulang semua hasil.</p>
+      <form id="fAtur"></form>
+      <h2>Arti hasil</h2>
+      <dl id="arti"></dl>
+    </div>
+  </section>
+</main>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
